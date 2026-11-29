@@ -29,3 +29,4 @@ vite.config.ts.timestamp-*
 
 # Calibration lab dumps
 scripts/backtest/lab/calib/.records/
+.dev.vars*
