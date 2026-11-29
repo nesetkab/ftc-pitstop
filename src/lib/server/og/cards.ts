@@ -100,8 +100,9 @@ function frame(host: string, ...body: Child[]): OgNode {
 		'div',
 		{
 			style: {
-				width: OG_SIZE.width - PAD.x * 2,
-				height: OG_SIZE.height - PAD.top - PAD.bottom,
+				width: OG_SIZE.width,
+				height: OG_SIZE.height,
+				boxSizing: 'border-box',
 				display: 'flex',
 				flexDirection: 'column',
 				background: COLORS.bg,

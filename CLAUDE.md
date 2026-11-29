@@ -1,6 +1,6 @@
 # PitStop
 
-FTC stats, pit tools and scouting site. SvelteKit 3, Svelte 5, Vercel. See `HANDOFF.md` for the
+FTC stats, pit tools and scouting site. SvelteKit 3, Svelte 5, Cloudflare Workers. See `HANDOFF.md` for the
 stack, deploy steps, hard rules and the work queue.
 
 ## Writing site copy

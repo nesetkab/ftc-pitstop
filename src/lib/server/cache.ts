@@ -1,3 +1,4 @@
+import { waitUntil } from 'cloudflare:workers';
 import { createBreaker, type Breaker } from '#lib/server/breaker.ts';
 import { describeError } from '#lib/server/errors.ts';
 import { getRedis, type RedisLike } from '#lib/server/redis.ts';
@@ -118,15 +119,8 @@ export interface CacheOptions {
 	storeBreaker?: Breaker;
 }
 
-type RequestStore = { get?: () => { waitUntil?: (task: Promise<unknown>) => void } | undefined };
-
-const REQUEST_CONTEXT = Symbol.for('@vercel/request-context');
-
 export function keepAlive(task: Promise<unknown>): void {
-	const store = (globalThis as unknown as Record<symbol, RequestStore | undefined>)[
-		REQUEST_CONTEXT
-	];
-	store?.get?.()?.waitUntil?.(task.catch(() => undefined));
+	waitUntil(task.catch(() => undefined));
 }
 
 function logError(key: string, error: unknown) {

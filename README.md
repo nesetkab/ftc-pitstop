@@ -5,7 +5,7 @@
 ![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![Node](https://img.shields.io/badge/Node-24-5FA04E?logo=nodedotjs&logoColor=white)
-![Vercel](https://img.shields.io/badge/hosted_on-Vercel-000000?logo=vercel&logoColor=white)
+![Cloudflare Workers](https://img.shields.io/badge/hosted_on-Cloudflare_Workers-F38020?logo=cloudflare&logoColor=white)
 ![Upstash Redis](https://img.shields.io/badge/Upstash-Redis-00E9A3?logo=upstash&logoColor=white)
 
 PitStop is a stats and pit tools site for the FIRST Tech Challenge (FTC) 2026-27 BIOBUZZ season.
@@ -54,7 +54,7 @@ version, or use `/badge/NUMBER/card.svg` for a larger card.
 ## Stack
 
 - SvelteKit 3 with Svelte 5 runes, remote functions and TypeScript
-- `@sveltejs/adapter-vercel` on the Node 24 runtime, hosted on Vercel
+- `@sveltejs/adapter-cloudflare`, hosted on Cloudflare Workers (`wrangler.jsonc`)
 - Upstash Redis for the data cache and workspaces
 - Vitest with jsdom for tests
 - Scoped CSS with tokens in `src/lib/styles`, and the Hanken Grotesk font
@@ -77,8 +77,8 @@ optional and are declared in `src/env.ts`.
 - `FTC_USERNAME` and `FTC_API_KEY`: FTC Events API credentials. Without them, requests to the FTC
   Events API fail.
 - `NEXUS_API_KEY`: Nexus API key for queue status.
-- `KV_REST_API_URL` and `KV_REST_API_TOKEN`: Upstash Redis REST URL and token, as the Vercel
-  integration sets them. `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work and take
+- `KV_REST_API_URL` and `KV_REST_API_TOKEN`: Upstash Redis REST URL and token.
+  `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work and take
   priority. Without Redis, the cache is off and workspaces are turned off.
 
 If `.env.local` points at the production Redis store, the dev server writes to production. Do not
@@ -120,14 +120,21 @@ pass.
 
 ## Caching
 
-Caching uses CDN `Cache-Control` headers only, from the presets in `src/lib/server/http.ts`. Do not
-add ISR. `tests/data/caching.test.ts` fails if it shows up.
+Responses carry `Cache-Control` headers from the presets in `src/lib/server/http.ts`. The handle hook
+in `src/hooks.server.ts` keeps public responses with `s-maxage` in the Workers Cache API
+(`src/lib/server/edge-cache.ts`), serves stale copies during `stale-while-revalidate` while one
+background render refreshes them, and strips the shared directives before the browser sees them.
+Hits show `x-cache: HIT` and an `age` header. Workspace routes and anything private, `no-store` or
+with cookies are never stored. Do not add ISR. `tests/data/caching.test.ts` fails if it shows up.
 
 ## Deploy
 
-Vercel builds from git. Work goes on `rewrite`, and `main` is production. To deploy, push
-`rewrite`, then fast-forward `main` to it:
+The site runs on Cloudflare Workers as the `pitstop` Worker. Secrets (`FTC_USERNAME`,
+`FTC_API_KEY`, `KV_REST_API_URL`, `KV_REST_API_TOKEN`, and `NEXUS_API_KEY` when used) are Worker
+secrets set with `npx wrangler secret put NAME`. To deploy:
 
 ```sh
-git push origin rewrite && git push origin rewrite:main
+npm run build && npx wrangler deploy
 ```
+
+Logs: `npx wrangler tail pitstop`.

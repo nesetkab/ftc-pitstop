@@ -17,11 +17,11 @@ export const variables = defineEnvVars({
 	},
 	KV_REST_API_URL: {
 		schema: optional,
-		description: 'Upstash Redis REST URL as set by the Vercel integration, optional'
+		description: 'Upstash Redis REST URL under its KV name, optional'
 	},
 	KV_REST_API_TOKEN: {
 		schema: optional,
-		description: 'Upstash Redis REST token as set by the Vercel integration, optional'
+		description: 'Upstash Redis REST token under its KV name, optional'
 	},
 	UPSTASH_REDIS_REST_URL: {
 		schema: optional,
