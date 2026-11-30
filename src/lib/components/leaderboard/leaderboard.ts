@@ -9,7 +9,7 @@ import { shortDate } from '#lib/format/time.ts';
 import { TYPE_LABELS } from '#lib/components/event/event-meta.ts';
 import { EVENT_TYPE_NAMES, isCompetition } from '#lib/game/event-types.ts';
 import type { EventSummary, EventType, SearchTeam } from '#lib/types.ts';
-import { regionName, stateName } from '#lib/format/places.ts';
+import { cityName, regionName, stateName } from '#lib/format/places.ts';
 import { ratedTeams } from '#lib/components/team/team-view.ts';
 
 export const PAGE_SIZE = 50;
@@ -203,7 +203,9 @@ export function matchesQuery(row: LeaderboardRow, query: string): boolean {
 	const needle = normalizeText(query);
 	if (!needle) return true;
 	if (/^\d+$/.test(needle)) return String(row.team).startsWith(needle);
-	const haystack = normalizeText([row.name, row.city, row.state].filter(Boolean).join(' '));
+	const haystack = normalizeText(
+		[row.name, row.city, cityName(row), row.state].filter(Boolean).join(' ')
+	);
 	return ` ${haystack}`.includes(` ${needle}`);
 }
 

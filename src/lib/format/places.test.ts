@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	areaName,
+	cityName,
 	isUnitedStates,
 	knownRegion,
 	placeName,
@@ -113,5 +114,80 @@ describe('areaName', () => {
 		expect(areaName('SH', 'China')).toBe('China');
 		expect(isUnitedStates('United States of America')).toBe(true);
 		expect(isUnitedStates(null)).toBe(false);
+	});
+});
+
+describe('cityName', () => {
+	const china = (city: string, state = 'SH') => cityName({ city, state, country: 'China' });
+
+	it('title-cases cities written in capitals or lower case', () => {
+		expect(cityName({ city: 'MONTERREY', state: 'NLE', country: 'Mexico' })).toBe('Monterrey');
+		expect(cityName({ city: 'OKLAHOMA CITY', state: 'OK', country: 'USA' })).toBe('Oklahoma City');
+		expect(cityName({ city: 'san diego', state: 'CA', country: 'USA' })).toBe('San Diego');
+		expect(cityName({ city: 'GOIÂNIA', state: 'GO', country: 'Brazil' })).toBe('Goiânia');
+		expect(cityName({ city: 'JUAZEIRO DO NORTE', state: 'CE', country: 'Brazil' })).toBe(
+			'Juazeiro do Norte'
+		);
+		expect(cityName({ city: "O'FALLON", state: 'MO', country: 'USA' })).toBe("O'Fallon");
+		expect(cityName({ city: 'WINSTON-SALEM', state: 'NC', country: 'USA' })).toBe('Winston-Salem');
+		expect(cityName({ city: 'ST. LOUIS', state: 'MO', country: 'USA' })).toBe('St. Louis');
+	});
+
+	it('leaves mixed case, acronyms and other scripts alone', () => {
+		expect(cityName({ city: 'McKinney', state: 'TX', country: 'USA' })).toBe('McKinney');
+		expect(cityName({ city: 'NYC', state: 'NY', country: 'USA' })).toBe('NYC');
+		expect(cityName({ city: 'Караганда', state: 'KAR', country: 'Kazakhstan' })).toBe('Караганда');
+	});
+
+	it('names Mexico City and drops extra parts after a comma', () => {
+		expect(cityName({ city: 'CDMX', state: 'CMX', country: 'Mexico' })).toBe('Mexico City');
+		expect(cityName({ city: 'Curitiba, Paraná, Brasil', state: 'PR', country: 'Brazil' })).toBe(
+			'Curitiba'
+		);
+	});
+
+	it('romanizes Chinese city names', () => {
+		expect(china('上海')).toBe('Shanghai');
+		expect(china('上海市')).toBe('Shanghai');
+		expect(china('北京', 'BJ')).toBe('Beijing');
+		expect(china('深圳', 'GD')).toBe('Shenzhen');
+		expect(china('重庆', 'CQ')).toBe('Chongqing');
+		expect(china('HangZhou', 'ZJ')).toBe('Hangzhou');
+		expect(china('Tai Yuan', 'SX')).toBe('Taiyuan');
+		expect(china("Ji'nan", 'SD')).toBe('Jinan');
+		expect(china('beijing', 'BJ')).toBe('Beijing');
+	});
+
+	it('puts Shanghai and Beijing districts under their city', () => {
+		expect(china('闵行')).toBe('Shanghai');
+		expect(china('闵行区')).toBe('Shanghai');
+		expect(china('Minhang')).toBe('Shanghai');
+		expect(china('MINHANG')).toBe('Shanghai');
+		expect(china('Pudong')).toBe('Shanghai');
+		expect(china('Changning District')).toBe('Shanghai');
+		expect(china('Haidian', 'BJ')).toBe('Beijing');
+	});
+
+	it('only maps a district inside its own city', () => {
+		expect(china('Chaoyang', 'LN')).toBe('Chaoyang');
+		expect(cityName({ city: 'Pudong', state: 'SH', country: 'USA' })).toBe('Pudong');
+		expect(china('Kunshan', 'JS')).toBe('Kunshan');
+	});
+
+	it('gives nothing for a missing city', () => {
+		expect(cityName({ city: null, state: 'SH', country: 'China' })).toBeNull();
+		expect(cityName({ city: '  ', state: 'SH', country: 'China' })).toBeNull();
+	});
+
+	it('shows the cleaned city in place names', () => {
+		expect(placeName({ city: '闵行', state: 'SH', country: 'China' }, 'short')).toBe(
+			'Shanghai, China'
+		);
+		expect(placeName({ city: 'MONTERREY', state: 'NLE', country: 'Mexico' }, 'short')).toBe(
+			'Monterrey, Mexico'
+		);
+		expect(placeName({ city: 'HOUSTON', state: 'TX', country: 'USA' }, 'short')).toBe(
+			'Houston, TX'
+		);
 	});
 });
