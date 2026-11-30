@@ -116,4 +116,23 @@
 		line-clamp: 5;
 		overflow-wrap: break-word;
 	}
+
+	@media (max-width: 600px) {
+		.banners {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+		}
+
+		li {
+			width: auto;
+		}
+
+		.award {
+			font-size: max(11px, 9cqw);
+		}
+
+		.event {
+			font-size: max(9.5px, 7.5cqw);
+		}
+	}
 </style>
