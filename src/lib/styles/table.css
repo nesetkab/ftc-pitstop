@@ -167,7 +167,7 @@ table.t.sticky thead {
 		line-clamp: 2;
 		max-width: min(9em, 28vw);
 		overflow: hidden;
-		overflow-wrap: anywhere;
+		overflow-wrap: break-word;
 		font-size: 0.9em;
 		line-height: 1.25;
 		white-space: normal;
