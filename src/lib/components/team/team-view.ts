@@ -6,7 +6,7 @@ import type {
 } from '#lib/analysis/types.ts';
 import { matchLabel, parseMatchKey, shortDate } from '#lib/format/index.ts';
 import { GAME_NAME, PART_LABELS, SEASON } from '#lib/game/biobuzz.ts';
-import { bannerLabel, isBanner, seasonYears } from '#lib/game/banners.ts';
+import { bannerEvent, bannerLabel, isBanner, seasonYears } from '#lib/game/banners.ts';
 import { hasPlayoffs } from '#lib/game/event-types.ts';
 import type {
 	Award,
@@ -403,7 +403,7 @@ function teamBanners(season: TeamSeason, history: PastBanner[]): TeamBanner[] {
 			.map((award) => ({
 				season: seasonYears(SEASON),
 				award: bannerLabel(award),
-				event: entry.event.name,
+				event: bannerEvent(entry.event.name),
 				code: entry.event.code
 			}))
 	);
@@ -413,7 +413,7 @@ function teamBanners(season: TeamSeason, history: PastBanner[]): TeamBanner[] {
 		.map((entry) => ({
 			season: seasonYears(entry.season),
 			award: bannerLabel(entry.award),
-			event: entry.event,
+			event: bannerEvent(entry.event),
 			code: null
 		}));
 	return [...current, ...past];
