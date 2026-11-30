@@ -30,7 +30,9 @@
 					/>
 				</svg>
 				<span class="award">{banner.award}</span>
-				<span class="event">{banner.season} <Brand text={banner.event} /></span>
+				<span class="event"
+					><span class="name">{banner.season} <Brand text={banner.event} /></span></span
+				>
 			</svelte:element>
 		</li>
 	{/each}
@@ -104,6 +106,14 @@
 		margin-bottom: 12cqw;
 		font-size: 7.5cqw;
 		line-height: 1.3;
-		overflow-wrap: anywhere;
+	}
+
+	.name {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 5;
+		line-clamp: 5;
+		overflow-wrap: break-word;
 	}
 </style>
