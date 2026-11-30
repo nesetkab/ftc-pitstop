@@ -1,6 +1,6 @@
 import type { Handle, HandleServerError } from '@sveltejs/kit/hooks';
 import { dev, version } from '$app/env';
-import { strayQueryRedirect } from '#lib/server/canonical.ts';
+import { apexRedirect, strayQueryRedirect } from '#lib/server/canonical.ts';
 import { edgeCache } from '#lib/server/edge-cache.ts';
 import { describeError } from '#lib/server/errors.ts';
 import { uncachedErrors } from '#lib/server/http.ts';
@@ -9,6 +9,8 @@ import { withSecurityHeaders } from '#lib/server/security.ts';
 import { withSocialTags } from '#lib/server/social.ts';
 
 export const handle: Handle = async ({ event, resolve }) => {
+	const apex = apexRedirect(event.url);
+	if (apex) return apex;
 	const target = legacyRedirect(event.url.pathname);
 	if (target) {
 		return withSecurityHeaders(new Response(null, { status: 308, headers: { location: target } }));

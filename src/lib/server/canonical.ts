@@ -81,3 +81,17 @@ export function canonicalRedirect(url: URL, search: string): Response | null {
 	if (decoded(url.search) === decoded(search)) return null;
 	return movedTo(`${sitePath(url.pathname)}${search}`);
 }
+
+const APEX = 'ftcpitstop.com';
+const WWW = 'www.ftcpitstop.com';
+
+export function apexRedirect(url: URL): Response | null {
+	if (url.hostname !== APEX) return null;
+	const target = new URL(url);
+	target.hostname = WWW;
+	target.protocol = 'https:';
+	return new Response(null, {
+		status: 308,
+		headers: { location: target.href, 'cache-control': 'public, max-age=86400' }
+	});
+}
