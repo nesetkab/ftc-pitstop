@@ -63,8 +63,22 @@
 	}
 </script>
 
-<Table>
+<Table class="schedule">
 	<caption class="visually-hidden">Match schedule</caption>
+	<colgroup>
+		<col class="c-match" />
+		<col class="c-time" />
+		{#if showExpected}
+			<col class="c-time" />
+		{/if}
+		<col class="c-team" />
+		<col class="c-team" />
+		<col class={showForecast ? 'c-score' : undefined} />
+		{#if showForecast}
+			<col class="c-score" />
+			<col />
+		{/if}
+	</colgroup>
 	<thead>
 		<tr>
 			<th class="l" scope="col">Match</th>
@@ -178,6 +192,28 @@
 
 	.blue {
 		color: var(--blue);
+	}
+
+	@media (min-width: 961px) {
+		:global(.table-wrap.schedule > table) {
+			table-layout: fixed;
+		}
+
+		.c-match {
+			width: 88px;
+		}
+
+		.c-time {
+			width: 112px;
+		}
+
+		.c-team {
+			width: 22%;
+		}
+
+		.c-score {
+			width: 128px;
+		}
 	}
 
 	tr.day th {

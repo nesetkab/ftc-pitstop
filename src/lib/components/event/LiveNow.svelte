@@ -150,6 +150,41 @@
 	</span>
 {/snippet}
 
+{#snippet playoffTable()}
+	<section class="block">
+		<h2 class="sec-title">Playoffs</h2>
+		<Table>
+			<caption class="visually-hidden">Playoff alliances</caption>
+			<thead>
+				<tr>
+					<th class="l" scope="col">Alliance</th>
+					<th class="l" scope="col">Teams</th>
+					<th scope="col">Record</th>
+					<th scope="col">{view.phase === 'done' ? 'Result' : 'Win event'}</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each view.playoffs as entry (entry.seed)}
+					<tr class:dim={entry.out}>
+						<td class="l">{entry.seed}</td>
+						<td class="l">
+							<span class="chips">
+								{#each entry.teams as team (team)}
+									<TeamChip number={team} me={followed.has(team)} href={teamHref(team, code)} />
+								{/each}
+							</span>
+						</td>
+						<td>{entry.wins}-{entry.losses}</td>
+						<td>
+							{#if entry.won}Won{:else if entry.out}Out{:else}{pct(entry.winEvent)}{/if}
+						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</Table>
+	</section>
+{/snippet}
+
 <div class="now">
 	<p class="status" role="status">
 		<span class={['cue', { fresh }]} aria-hidden="true"></span>
@@ -169,19 +204,12 @@
 
 	<div class="layout">
 		<div class="column">
-			{#if view.phase === 'done'}
+			{#if view.phase === 'done' && view.playoffs.length > 0}
+				{@render playoffTable()}
+			{:else if view.phase === 'done'}
 				<section class="block">
 					<h2 class="sec-title">Event complete</h2>
-					{#if view.champion}
-						<p class="lead">
-							Alliance {view.champion.seed} won:
-							{#each view.champion.teams as team, index (team)}{index > 0 ? ', ' : ''}<a
-									href={teamHref(team, code)}>{team}</a
-								>{/each}.
-						</p>
-					{:else}
-						<p class="muted">All matches are played.</p>
-					{/if}
+					<p class="muted">All matches are played.</p>
 				</section>
 			{:else if featured}
 				<section class="block" aria-live="polite">
@@ -343,43 +371,8 @@
 				</section>
 			{/if}
 
-			{#if view.playoffs.length > 0}
-				<section class="block">
-					<h2 class="sec-title">Playoffs</h2>
-					<Table>
-						<caption class="visually-hidden">Playoff alliances</caption>
-						<thead>
-							<tr>
-								<th class="l" scope="col">Alliance</th>
-								<th class="l" scope="col">Teams</th>
-								<th scope="col">W–L</th>
-								<th scope="col">Win event</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each view.playoffs as entry (entry.seed)}
-								<tr class:dim={entry.out}>
-									<td class="l">{entry.seed}</td>
-									<td class="l">
-										<span class="chips">
-											{#each entry.teams as team (team)}
-												<TeamChip
-													number={team}
-													me={followed.has(team)}
-													href={teamHref(team, code)}
-												/>
-											{/each}
-										</span>
-									</td>
-									<td>{entry.wins}–{entry.losses}</td>
-									<td>
-										{#if entry.won}Won{:else if entry.out}Out{:else}{pct(entry.winEvent)}{/if}
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</Table>
-				</section>
+			{#if view.playoffs.length > 0 && view.phase !== 'done'}
+				{@render playoffTable()}
 			{/if}
 
 			<section class="block">
@@ -426,13 +419,15 @@
 			{#if view.standings.length > 0}
 				<section class="block">
 					<h2 class="sec-title">
-						{view.phase === 'quals' ? 'Top 8 now' : 'Top 8 after quals'}
+						{view.phase === 'quals' && view.rankedAfter
+							? `Top 8 after ${view.rankedAfter}`
+							: 'Top 8 after quals'}
 					</h2>
 					<Table>
 						<caption class="visually-hidden">Top 8 after {view.rankedAfter}</caption>
 						<thead>
 							<tr>
-								<th scope="col">Rank</th>
+								<th class="l" scope="col">Rank</th>
 								<th class="l" scope="col">Team</th>
 								<th scope="col"><Term label="RS" /></th>
 								<th class="opt" scope="col">Record</th>
@@ -444,7 +439,7 @@
 						<tbody>
 							{#each view.standings as row (row.team)}
 								<tr class:me={followed.has(row.team)}>
-									<td>{row.rank}</td>
+									<td class="l">{row.rank}</td>
 									<td class="team">
 										<TeamCell number={row.team} name={row.name} href={teamHref(row.team, code)} />
 									</td>
@@ -468,9 +463,6 @@
 							{/each}
 						</tbody>
 					</Table>
-					{#if view.rankedAfter}
-						<p class="note">Rankings after {view.rankedAfter}.</p>
-					{/if}
 				</section>
 			{/if}
 		</div>
@@ -587,10 +579,6 @@
 	.tag {
 		margin-left: 6px;
 		color: var(--text-2);
-	}
-
-	.lead {
-		font-size: 17px;
 	}
 
 	.sides {

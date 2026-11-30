@@ -31,12 +31,9 @@
 	}
 
 	mark {
-		padding: 0 3px;
-		border-radius: 2px;
-		background: var(--accent-wash);
+		background: none;
 		color: var(--text);
-		box-decoration-break: clone;
-		-webkit-box-decoration-break: clone;
+		font-weight: 500;
 	}
 
 	span {

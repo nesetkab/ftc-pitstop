@@ -526,22 +526,6 @@ function spreadTakeaways(spread: Spread | null): Candidate[] {
 	return [];
 }
 
-function seasonTakeaways(report: Omit<TeamReport, 'takeaways'>): Candidate[] {
-	const opr = report.parts?.find((row) => row.key === 'opr');
-	if (!opr || !report.season || report.rated !== 'here' || report.played.length < MIN_RATED) {
-		return [];
-	}
-	const change = opr.value - report.season.opr;
-	if (Math.abs(change) < Math.max(8, report.season.opr * 0.15)) return [];
-	const word = change > 0 ? 'above' : 'below';
-	return [
-		{
-			weight: 55,
-			text: `Has ${fixed(opr.value)} aOPR here, ${word} its season aOPR of ${fixed(report.season.opr)}`
-		}
-	];
-}
-
 function outlookTakeaways(upcoming: UpcomingMatch[]): Candidate[] {
 	const chances = upcoming.flatMap((match) => (match.win === null ? [] : [match.win]));
 	if (chances.length < 2) return [];
@@ -595,7 +579,6 @@ export function takeaways(report: Omit<TeamReport, 'takeaways'>): string[] {
 		...partTakeaways(report),
 		...trendTakeaways(report.trend),
 		...rpTakeaways(report.rp),
-		...seasonTakeaways(report),
 		...spreadTakeaways(report.spread),
 		...outlookTakeaways(report.upcoming)
 	].sort((a, b) => b.weight - a.weight);

@@ -115,6 +115,13 @@
 		fill: var(--text-2);
 	}
 
+	.score {
+		paint-order: stroke;
+		stroke: var(--bg);
+		stroke-width: 3px;
+		stroke-linejoin: round;
+	}
+
 	.label {
 		fill: var(--text-3);
 	}
