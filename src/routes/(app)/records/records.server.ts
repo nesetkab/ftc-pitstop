@@ -33,6 +33,7 @@ export async function loadRecordsPage(
 	setHeaders: (headers: Record<string, string>) => void
 ) {
 	const filters = parseRecordFilters(url.searchParams);
+	void recordNames([], []);
 	const source = await loadRecordDataset(RECORDS_WAIT_MS).catch(() => null);
 	if (!source) error(503, 'Season records are still loading. Try again in a minute.');
 	const { dataset } = source;
@@ -45,7 +46,8 @@ export async function loadRecordsPage(
 		[...result.rows.flatMap((row) => row.teams), ...(filters.team ? [filters.team] : [])],
 		result.rows.map((row) => row.event)
 	);
-	setHeaders({ 'cache-control': CACHE_CONTROL.ratings });
+	const named = result.rows.every((row) => names.events[row.event]);
+	setHeaders({ 'cache-control': named ? CACHE_CONTROL.ratings : CACHE_CONTROL.live });
 	return {
 		updated: source.updated,
 		filters: { ...filters, page: result.page },
