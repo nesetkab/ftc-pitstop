@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	areaName,
+	cityName,
 	isUnitedStates,
 	knownRegion,
 	placeName,
@@ -113,5 +114,16 @@ describe('areaName', () => {
 		expect(areaName('SH', 'China')).toBe('China');
 		expect(isUnitedStates('United States of America')).toBe(true);
 		expect(isUnitedStates(null)).toBe(false);
+	});
+});
+
+describe('cityName', () => {
+	it('fixes cities typed in one case and leaves the rest alone', () => {
+		expect(cityName('SHANGHAI')).toBe('Shanghai');
+		expect(cityName('beijing')).toBe('Beijing');
+		expect(cityName('NEW YORK')).toBe('New York');
+		expect(cityName('McAllen')).toBe('McAllen');
+		expect(cityName('北京')).toBe('北京');
+		expect(cityName(null)).toBeNull();
 	});
 });

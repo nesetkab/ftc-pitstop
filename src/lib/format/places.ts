@@ -106,11 +106,23 @@ function names(city: string | null, part: string | null): boolean {
 	return `, ${city.toLowerCase()}`.endsWith(`, ${part.toLowerCase()}`);
 }
 
+export function cityName(city: string | null): string | null {
+	if (!city || !/[a-z]/i.test(city)) return city;
+	if (city !== city.toUpperCase() && city !== city.toLowerCase()) return city;
+	return city
+		.toLowerCase()
+		.replace(
+			/(^|[\s'-])([a-z])/g,
+			(_, start: string, letter: string) => start + letter.toUpperCase()
+		);
+}
+
 export function placeName(place: Place, style: 'full' | 'short' = 'full'): string {
+	const city = cityName(place.city);
 	const full = areaName(place.state, place.country);
 	const area = style === 'short' && regionNames(place.country) && full ? place.state : full;
-	const repeated = names(place.city, full) || names(place.city, area);
-	return [place.city, repeated ? null : area].filter(Boolean).join(', ');
+	const repeated = names(city, full) || names(city, area);
+	return [city, repeated ? null : area].filter(Boolean).join(', ');
 }
 
 const REGIONS: Record<string, string> = {
