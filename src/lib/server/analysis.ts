@@ -106,7 +106,7 @@ function teamsOf(bundle: EventBundle): number[] {
 
 export interface AnalysisDeps {
 	loaders: Pick<Loaders, 'loadEventBundle' | 'loadSeasonMatches'> &
-		Partial<Pick<Loaders, 'loadSeasonTeams'>>;
+		Partial<Pick<Loaders, 'loadSeasonTeams' | 'loadSeasonEvents'>>;
 	cache: Cache;
 	previous?: Map<number, PriorRel>;
 	now?: () => number;
@@ -142,9 +142,15 @@ export function createAnalysis(deps: AnalysisDeps) {
 	}
 
 	async function loadHomes(): Promise<Map<number, string>> {
-		const teams = await loaders.loadSeasonTeams?.().catch(() => null);
+		const [teams, season] = await Promise.all([
+			loaders.loadSeasonTeams?.().catch(() => null),
+			loaders.loadSeasonEvents?.().catch(() => null)
+		]);
+		const regions = new Set(season?.events.map((event) => event.region));
 		const homes = new Map<number, string>();
-		for (const team of teams?.body ?? []) if (team.region) homes.set(team.number, team.region);
+		for (const team of teams?.body ?? []) {
+			if (team.region && regions.has(team.region)) homes.set(team.number, team.region);
+		}
 		return homes;
 	}
 

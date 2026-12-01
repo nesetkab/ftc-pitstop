@@ -174,17 +174,20 @@ describe('redis commands for season matches', () => {
 	it('reads home regions in the same batch as the weeks', async () => {
 		const redis = createFakeRedis(() => LIVE);
 		const clock = { now: LIVE };
+		await instance(redis, clock).loaders.loadSeasonEvents();
 		await instance(redis, clock).loaders.loadSeasonMatches();
 		const team = { number: 26670, name: 'SCA Iron Eagles', city: 'Phoenix', state: 'AZ' };
-		const home = { ...team, country: 'USA', region: 'USUT' };
+		const home = { ...team, country: 'USA', region: 'USAZ' };
 		const entry = { body: [home], lastModified: null, fetchedAt: LIVE };
 		await redis.set('pitstop:cache:ftc:2026:teams:all:v2', JSON.stringify(entry), { ex: 86_400 });
+		const away = earlier.map((match) => ({ ...match, region: 'USMT' }));
 		const { loaders, cache } = instance(redis, clock);
 		const analysis = createAnalysis({
 			loaders: {
 				loadEventBundle: loaders.loadEventBundle,
 				loadSeasonTeams: loaders.loadSeasonTeams,
-				loadSeasonMatches: async () => ({ ...(await loaders.loadSeasonMatches()), matches: earlier })
+				loadSeasonEvents: loaders.loadSeasonEvents,
+				loadSeasonMatches: async () => ({ ...(await loaders.loadSeasonMatches()), matches: away })
 			},
 			cache,
 			now: () => clock.now,
@@ -196,8 +199,8 @@ describe('redis commands for season matches', () => {
 			regions = new Map(model.ratings.teams.map((rating) => [rating.team, rating.region]));
 		});
 		expect(reads(calls)).toEqual(['mget']);
-		expect(regions.get(26670)).toBe('USUT');
-		expect([...regions.values()].filter((region) => region !== 'USUT')).not.toHaveLength(0);
+		expect(regions.get(26670)).toBe('USAZ');
+		expect([...regions.values()].filter((region) => region === 'USMT')).not.toHaveLength(0);
 	});
 });
 

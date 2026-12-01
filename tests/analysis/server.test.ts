@@ -5,6 +5,7 @@ import { baseContext, buildSeason } from '#lib/analysis/season.ts';
 import { EVENT_RATING_STRIDE } from '#lib/analysis/types.ts';
 import { previousFrom, rateSeason } from '#lib/model/opr.ts';
 import previous2025 from '#lib/model/previous-2025.json';
+import { eventSummary } from '#lib/components/team/fixtures.ts';
 import { createAnalysis } from '#lib/server/analysis.ts';
 import { createCache } from '#lib/server/cache.ts';
 import { CACHE_CONTROL } from '#lib/server/http.ts';
@@ -104,7 +105,8 @@ describe('createAnalysis', () => {
 	it('takes home regions from the season team list', async () => {
 		const [visitor] = earlier[0].red.teams;
 		const home = { number: visitor, name: 'Visitor', city: null, state: null, country: null };
-		const build = (loadSeasonTeams: () => Promise<{ body: SearchTeam[] }>) =>
+		const value = <T>(body: T) => ({ body, lastModified: null, fetchedAt: NOW, stale: false });
+		const build = (teams: () => Promise<SearchTeam[]>) =>
 			createAnalysis({
 				loaders: {
 					loadEventBundle: fixtureLoaders().loadEventBundle,
@@ -114,9 +116,9 @@ describe('createAnalysis', () => {
 						stale: false,
 						missing: []
 					}),
-					loadSeasonTeams: async () => ({
-						...(await loadSeasonTeams()),
-						lastModified: null,
+					loadSeasonTeams: async () => value(await teams()),
+					loadSeasonEvents: async () => ({
+						events: [eventSummary({ region: 'USAZ' }), eventSummary({ region: 'USUT' })],
 						fetchedAt: NOW,
 						stale: false
 					})
@@ -126,18 +128,15 @@ describe('createAnalysis', () => {
 				now: () => NOW,
 				background: vi.fn()
 			});
-		const regionOf = async (analysis: ReturnType<typeof build>) =>
-			(await analysis.loadSeasonRatings())!.teams.find((t) => t.team === visitor)!.region;
-		expect(await regionOf(build(async () => ({ body: [{ ...home, region: 'USUT' }] })))).toBe(
-			'USUT'
-		);
-		expect(await regionOf(build(async () => ({ body: [{ ...home, region: null }] })))).toBe('USAZ');
+		const regionOf = async (teams: () => Promise<SearchTeam[]>) =>
+			(await build(teams).loadSeasonRatings())!.teams.find((t) => t.team === visitor)!.region;
+		expect(await regionOf(async () => [{ ...home, region: 'USUT' }])).toBe('USUT');
+		expect(await regionOf(async () => [{ ...home, region: 'USTX' }])).toBe('USAZ');
+		expect(await regionOf(async () => [{ ...home, region: null }])).toBe('USAZ');
 		expect(
-			await regionOf(
-				build(async () => {
-					throw new Error('down');
-				})
-			)
+			await regionOf(async () => {
+				throw new Error('down');
+			})
 		).toBe('USAZ');
 	});
 
