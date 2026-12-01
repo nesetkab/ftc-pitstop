@@ -193,18 +193,42 @@ export function headline(simulation: Pick<Simulation, 'forecast'>): {
 	rest: string;
 } {
 	const { red, blue, tie } = simulation.forecast;
-	const tieText = tie >= 0.005 ? ` The chance of a tie is ${pct(tie)}.` : '';
+	const [redText, blueText, tieShare] = shares([red.win, blue.win, tie]);
+	const tieText = tie >= 0.005 ? ` The chance of a tie is ${tieShare}.` : '';
 	if (Math.abs(red.win - blue.win) < CLOSE_WIN) {
 		return {
 			lead: 'Too close to call.',
-			rest: `Red wins ${pct(red.win)} of the time and Blue wins ${pct(blue.win)}.${tieText}`
+			rest: `Red wins ${redText} of the time and Blue wins ${blueText}.${tieText}`
 		};
 	}
 	const favorite = red.win > blue.win ? 'Red' : 'Blue';
-	const [first, second] = red.win > blue.win ? [red, blue] : [blue, red];
+	const [first, second] = red.win > blue.win ? [redText, blueText] : [blueText, redText];
 	const other = favorite === 'Red' ? 'Blue' : 'Red';
 	return {
 		lead: `${favorite} is favored.`,
-		rest: `It wins ${pct(first.win)} of the time and ${other} wins ${pct(second.win)}.${tieText}`
+		rest: `It wins ${first} of the time and ${other} wins ${second}.${tieText}`
 	};
+}
+
+export function shares(values: number[]): string[] {
+	const total = values.reduce((sum, value) => sum + value, 0);
+	if (!(total > 0)) return values.map(pct);
+	const exact = values.map((value) => (value / total) * 100);
+	const whole = exact.map(Math.floor);
+	const order = exact
+		.map((value, index) => ({ index, rest: value - Math.floor(value) }))
+		.sort((a, b) => b.rest - a.rest);
+	let left = 100 - whole.reduce((sum, value) => sum + value, 0);
+	for (const { index } of order) {
+		if (left <= 0) break;
+		whole[index] += 1;
+		left -= 1;
+	}
+	return whole.map((value, index) =>
+		value === 0 && values[index] > 0
+			? '<1%'
+			: value === 100 && exact[index] < 100
+				? '>99%'
+				: `${value}%`
+	);
 }
