@@ -105,7 +105,8 @@ function teamsOf(bundle: EventBundle): number[] {
 }
 
 export interface AnalysisDeps {
-	loaders: Pick<Loaders, 'loadEventBundle' | 'loadSeasonMatches'>;
+	loaders: Pick<Loaders, 'loadEventBundle' | 'loadSeasonMatches'> &
+		Partial<Pick<Loaders, 'loadSeasonTeams'>>;
 	cache: Cache;
 	previous?: Map<number, PriorRel>;
 	now?: () => number;
@@ -140,13 +141,22 @@ export function createAnalysis(deps: AnalysisDeps) {
 		return analysis;
 	}
 
+	async function loadHomes(): Promise<Map<number, string>> {
+		const teams = await loaders.loadSeasonTeams?.().catch(() => null);
+		const homes = new Map<number, string>();
+		for (const team of teams?.body ?? []) if (team.region) homes.set(team.number, team.region);
+		return homes;
+	}
+
 	async function build(): Promise<SeasonModel> {
+		const homes = loadHomes();
 		const season = await loaders.loadSeasonMatches();
 		if (season.matches.length === 0) throw unavailable('Season matches are unavailable right now');
 		return buildSeason(season.matches, {
 			previous,
 			now: now(),
-			complete: season.missing.length === 0
+			complete: season.missing.length === 0,
+			homes: await homes
 		});
 	}
 
@@ -230,7 +240,7 @@ export function createAnalysis(deps: AnalysisDeps) {
 	async function loadSeasonRatings(): Promise<SeasonRatings | null> {
 		try {
 			const value = await cache.get<SeasonRatings>(
-				`analysis:${SEASON}:ratings:v${MODEL_VERSION}`,
+				`analysis:${SEASON}:ratings:v${MODEL_VERSION}:home`,
 				RATINGS_POLICY,
 				async () => {
 					const model = await loadSeasonModel();

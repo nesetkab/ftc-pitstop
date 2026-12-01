@@ -258,7 +258,14 @@ describe('buildRatingRows', () => {
 
 	it('adds names and places from the team directory', () => {
 		const built = buildRatingRows(ratings, [
-			{ number: 26670, name: 'SCA Iron Eagles', city: 'Phoenix', state: 'AZ', country: 'USA' }
+			{
+				number: 26670,
+				name: 'SCA Iron Eagles',
+				city: 'Phoenix',
+				state: 'AZ',
+				country: 'USA',
+				region: 'USAZ'
+			}
 		]);
 		expect(built).toHaveLength(2);
 		expect(built[0]).toMatchObject({

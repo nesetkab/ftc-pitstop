@@ -170,6 +170,35 @@ describe('redis commands for season matches', () => {
 		const fresh = instance(redis, clock);
 		expect(await commands(redis, () => fresh.loaders.loadSeasonMatches())).toEqual(['mget']);
 	});
+
+	it('reads home regions in the same batch as the weeks', async () => {
+		const redis = createFakeRedis(() => LIVE);
+		const clock = { now: LIVE };
+		await instance(redis, clock).loaders.loadSeasonMatches();
+		const team = { number: 26670, name: 'SCA Iron Eagles', city: 'Phoenix', state: 'AZ' };
+		const home = { ...team, country: 'USA', region: 'USUT' };
+		const entry = { body: [home], lastModified: null, fetchedAt: LIVE };
+		await redis.set('pitstop:cache:ftc:2026:teams:all:v2', JSON.stringify(entry), { ex: 86_400 });
+		const { loaders, cache } = instance(redis, clock);
+		const analysis = createAnalysis({
+			loaders: {
+				loadEventBundle: loaders.loadEventBundle,
+				loadSeasonTeams: loaders.loadSeasonTeams,
+				loadSeasonMatches: async () => ({ ...(await loaders.loadSeasonMatches()), matches: earlier })
+			},
+			cache,
+			now: () => clock.now,
+			background: () => {}
+		});
+		let regions = new Map<number, string | null>();
+		const calls = await commands(redis, async () => {
+			const model = await analysis.loadSeasonModel();
+			regions = new Map(model.ratings.teams.map((rating) => [rating.team, rating.region]));
+		});
+		expect(reads(calls)).toEqual(['mget']);
+		expect(regions.get(26670)).toBe('USUT');
+		expect([...regions.values()].filter((region) => region !== 'USUT')).not.toHaveLength(0);
+	});
 });
 
 describe('redis commands for a filtered leaderboard', () => {
@@ -352,7 +381,7 @@ describe('redis commands for region pages', () => {
 	async function seedTeams(redis: FakeRedis) {
 		const team = { number: 26670, name: 'SCA Iron Eagles', city: 'Phoenix', state: 'AZ' };
 		const entry = { body: [{ ...team, country: 'USA' }], lastModified: null, fetchedAt: LIVE };
-		await redis.set('pitstop:cache:ftc:2026:teams:all', JSON.stringify(entry), { ex: 86_400 });
+		await redis.set('pitstop:cache:ftc:2026:teams:all:v2', JSON.stringify(entry), { ex: 86_400 });
 	}
 
 	it('reads every cached part in at most two batches on a fresh instance, then nothing', async () => {
