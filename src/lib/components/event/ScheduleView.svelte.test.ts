@@ -46,14 +46,18 @@ describe('ScheduleView', () => {
 		expect(screen.queryByText('Predicted')).toBeNull();
 	});
 
-	it('filters to one team and reports the change', async () => {
+	it('highlights one team, filters on request and reports the change', async () => {
 		const onteam = vi.fn();
 		render(ScheduleView, { props: props({ onteam }) });
 		await fireEvent.change(screen.getByLabelText('Team'), { target: { value: '14624' } });
 		expect(onteam).toHaveBeenCalledWith(14624);
-		const labels = matchLabels();
-		expect(labels).toEqual(['Q5', 'Q14', 'Q17', 'Q26', 'Q31', 'M1', 'M3', 'M5']);
+		expect(matchLabels()).toHaveLength(44);
 		expect(screen.getByText('8 matches')).toBeInTheDocument();
+		const marked = [...document.querySelectorAll('.team.me .num')];
+		expect(marked.map((chip) => chip.textContent?.trim())).toEqual(Array(8).fill('14624'));
+		expect(document.querySelectorAll('.card.ours')).toHaveLength(8);
+		await fireEvent.click(screen.getByRole('switch', { name: 'Only their matches' }));
+		expect(matchLabels()).toEqual(['Q5', 'Q14', 'Q17', 'Q26', 'Q31', 'M1', 'M3', 'M5']);
 		await fireEvent.change(screen.getByLabelText('Team'), { target: { value: '' } });
 		expect(onteam).toHaveBeenLastCalledWith(null);
 		expect(matchLabels()).toHaveLength(44);

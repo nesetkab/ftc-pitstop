@@ -210,8 +210,15 @@ describe('home page', () => {
 			}
 		});
 		const highest = screen.getByRole('list', { name: 'Highest scores today' });
-		expect(within(highest).getByRole('link')).toHaveAttribute('href', '/events/USAZGIQ/matches/p7');
-		expect(within(highest).getByRole('link')).toHaveTextContent('288–155 M7 at Gilbert Qualifier');
+		expect(within(highest).getByRole('link', { name: 'M7' })).toHaveAttribute(
+			'href',
+			'/events/USAZGIQ/matches/p7'
+		);
+		expect(within(highest).getByRole('link', { name: 'Gilbert Qualifier' })).toHaveAttribute(
+			'href',
+			'/events/USAZGIQ'
+		);
+		expect(highest.querySelector('.pair')).toHaveTextContent('288–155');
 		expect(screen.queryByText(/Closest games|Upsets|Won by 2|18% chance/)).not.toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'More records' })).toHaveAttribute(
 			'href',

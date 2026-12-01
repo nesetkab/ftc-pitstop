@@ -127,3 +127,10 @@ export function matchCard(match: Match, context: CardContext): MatchCard {
 function hasAny(match: Match, teams: ReadonlySet<number>): boolean {
 	return [...match.red, ...match.blue].some((entry) => teams.has(entry.team));
 }
+
+export function teamParam(url: {
+	searchParams: { get(name: string): string | null };
+}): number | null {
+	const value = Number(url.searchParams.get('team'));
+	return Number.isInteger(value) && value > 0 ? value : null;
+}

@@ -1,12 +1,12 @@
 <script lang="ts">
 	import Brand from '#lib/ui/Brand.svelte';
-	import type { ReportPart, TeamReport } from '#lib/components/event/report.ts';
+	import type { ReportPart, TeamReport, UpcomingMatch } from '#lib/components/event/report.ts';
 	import { matchHref } from '#lib/components/event/matches.ts';
 	import { fixed, integer, MISSING, ordinal, pct, record, time } from '#lib/format/index.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Lede from '#lib/ui/Lede.svelte';
 	import Table from '#lib/ui/Table.svelte';
-	import TeamChip from '#lib/ui/TeamChip.svelte';
+	import MatchCards, { type MatchCard } from '#lib/ui/MatchCards.svelte';
 	import Term from '#lib/ui/Term.svelte';
 	import ScoreStrip from './ScoreStrip.svelte';
 
@@ -15,10 +15,11 @@
 		code: string;
 		timeZone: string;
 		followed?: ReadonlySet<number>;
+		names?: ReadonlyMap<number, string>;
 		compact?: boolean;
 	}
 
-	let { report, code, timeZone, followed = new Set(), compact = false }: Props = $props();
+	let { report, code, timeZone, followed = new Set(), names, compact = false }: Props = $props();
 
 	const NESTED = new Set<ReportPart>(['hive', 'flower', 'garden', 'park']);
 	const TERMS: Record<ReportPart, string> = {
@@ -44,6 +45,34 @@
 			.join(' ')
 	);
 	const upcoming = $derived(compact ? report.upcoming.slice(0, 4) : report.upcoming);
+
+	function card(match: UpcomingMatch): MatchCard {
+		const red = match.alliance === 'red';
+		const side = (teams: number[]) =>
+			teams.map((team) => ({
+				team,
+				name: names?.get(team) ?? null,
+				href: `${base}/teams/${team}`,
+				me: team === report.team || followed.has(team)
+			}));
+		const { score, opponentScore } = match;
+		return {
+			key: match.key,
+			label: match.label,
+			href: matchHref(code, match),
+			sub: match.time === null ? null : time(match.time, timeZone),
+			red: side(red ? [report.team, ...match.partners] : match.opponents),
+			blue: side(red ? match.opponents : [report.team, ...match.partners]),
+			score:
+				score === null || opponentScore === null
+					? null
+					: {
+							red: integer(red ? score : opponentScore),
+							blue: integer(red ? opponentScore : score)
+						},
+			predicted: true
+		};
+	}
 
 	const facts = $derived.by(() => {
 		const list: string[] = [];
@@ -81,14 +110,6 @@
 		return `${Math.round(value * 100)}%`;
 	}
 </script>
-
-{#snippet chips(teams: number[], alliance: 'red' | 'blue')}
-	<span class="chips">
-		{#each teams as team (team)}
-			<TeamChip number={team} {alliance} me={followed.has(team)} href="{base}/teams/{team}" />
-		{/each}
-	</span>
-{/snippet}
 
 <article class={['report', { compact }]} aria-labelledby="report-{report.team}">
 	<header class="head">
@@ -313,36 +334,14 @@
 	{#if report.upcoming.length > 0}
 		<section class="upcoming" aria-labelledby="next-{report.team}">
 			<h3 class="sec-title" id="next-{report.team}">Remaining matches</h3>
-			<Table>
-				<thead>
-					<tr>
-						<th class="l" scope="col">Match</th>
-						<th class="l" scope="col">Time</th>
-						<th class="l" scope="col">With</th>
-						<th class="l" scope="col">Against</th>
-						<th scope="col">Predicted</th>
-						<th scope="col">Win chance</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each upcoming as match (match.key)}
-						<tr>
-							<td class="l"><a href={matchHref(code, match)}>{match.label}</a></td>
-							<td class="l muted">{match.time === null ? MISSING : time(match.time, timeZone)}</td>
-							<td class="l">{@render chips(match.partners, match.alliance)}</td>
-							<td class="l"
-								>{@render chips(match.opponents, match.alliance === 'red' ? 'blue' : 'red')}</td
-							>
-							<td class="muted"
-								>{match.score === null
-									? MISSING
-									: `${integer(match.score)}–${integer(match.opponentScore)}`}</td
-							>
-							<td class="strong">{pct(match.win)}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</Table>
+			<MatchCards items={upcoming.map(card)} label="Remaining matches for {report.team}">
+				{#snippet extra(item)}
+					{@const chance = upcoming.find((match) => match.key === item.key)?.win ?? null}
+					{#if chance !== null}
+						<span class="chance">{pct(chance)} to win</span>
+					{/if}
+				{/snippet}
+			</MatchCards>
 		</section>
 	{/if}
 </article>
@@ -470,13 +469,7 @@
 		margin-top: 12px;
 	}
 
-	.chips {
-		display: inline-flex;
-		flex-wrap: wrap;
-		gap: 4px;
-	}
-
-	.upcoming a {
+	.chance {
 		font-weight: 600;
 	}
 

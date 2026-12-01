@@ -1,6 +1,7 @@
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
 	import type { AllianceColor } from '#lib/types.ts';
+	import Brand from './Brand.svelte';
 
 	export type MatchCardTeam = {
 		team: number;
@@ -22,6 +23,7 @@
 		winner?: AllianceColor | 'tie' | null;
 		predicted?: boolean;
 		ours?: boolean;
+		caption?: { text: string; href?: string } | null;
 	};
 </script>
 
@@ -56,7 +58,14 @@
 	<ol class={['cards', { extra }]} aria-label={label}>
 		{#each items as item (item.key)}
 			{@const winner = item.predicted ? null : (item.winner ?? null)}
-			<li class={['card', { ours: item.ours }]}>
+			<li class={['card', { ours: item.ours, captioned: item.caption }]}>
+				{#if item.caption}
+					<svelte:element
+						this={item.caption.href ? 'a' : 'span'}
+						class="caption"
+						href={item.caption.href}><Brand text={item.caption.text} /></svelte:element
+					>
+				{/if}
 				<div class="head">
 					<svelte:element
 						this={item.href ? 'a' : 'span'}
@@ -140,6 +149,11 @@
 
 	.card.ours .head {
 		box-shadow: inset 3px 0 var(--accent);
+	}
+
+	.card.ours .head,
+	.card.ours .score {
+		background: var(--accent-wash);
 	}
 
 	.head {
@@ -269,8 +283,31 @@
 		text-decoration: underline;
 	}
 
+	.team.me {
+		margin: -3px -6px;
+		padding: 3px 6px;
+		border-radius: var(--radius-chip);
+		box-shadow: inset 0 0 0 2px var(--accent);
+	}
+
 	.me .num {
-		box-shadow: inset 0 -2px var(--accent);
+		color: var(--accent);
+	}
+
+	.caption {
+		grid-column: 1 / -1;
+		overflow: hidden;
+		padding: 7px 10px 3px;
+		font-size: 12.5px;
+		color: var(--text-2);
+		text-decoration: none;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	a.caption:hover {
+		color: var(--text);
+		text-decoration: underline;
 	}
 
 	.dim,
@@ -312,6 +349,7 @@
 		}
 
 		.head {
+			grid-column: 1;
 			grid-row: 1 / 3;
 			justify-content: flex-start;
 			padding: 8px 8px 8px 2px;
@@ -323,6 +361,14 @@
 
 		.score {
 			display: none;
+		}
+
+		.alliance.red {
+			grid-row: 1;
+		}
+
+		.alliance.blue {
+			grid-row: 2;
 		}
 
 		.alliance {
@@ -368,6 +414,30 @@
 			justify-content: flex-start;
 			padding: 0 8px 8px 2px;
 			font-size: 12.5px;
+		}
+
+		.captioned .head {
+			grid-row: 2 / 4;
+		}
+
+		.captioned .alliance.red {
+			grid-row: 2;
+		}
+
+		.captioned .alliance.blue {
+			grid-row: 3;
+		}
+
+		.captioned:has(.more) .head {
+			grid-row: 2;
+		}
+
+		.captioned .more {
+			grid-row: 3;
+		}
+
+		.caption {
+			padding-left: 2px;
 		}
 	}
 

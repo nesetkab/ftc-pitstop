@@ -66,11 +66,16 @@
 		return { lead: null, text: '' };
 	});
 
+	const picked = $derived.by(() => {
+		const team = page.url.searchParams.get('team');
+		return team && /^\d{1,6}$/.test(team) ? `?team=${team}` : '';
+	});
+
 	const tabs = $derived([
 		...(live && scheduled ? [{ href: `${base}/now`, label: 'Now' }] : []),
 		{ href: `${base}/rankings`, label: 'Rankings' },
-		{ href: `${base}/schedule`, label: 'Schedule' },
-		{ href: `${base}/results`, label: 'Results' },
+		{ href: `${base}/schedule${picked}`, label: 'Schedule' },
+		{ href: `${base}/results${picked}`, label: 'Results' },
 		...(qualsPlayed + playoffsPlayed > 0 ? [{ href: `${base}/insights`, label: 'Insights' }] : []),
 		...(withPlayoffs ? [{ href: `${base}/playoffs`, label: 'Playoffs' }] : []),
 		{ href: `${base}/teams`, label: 'Teams' },

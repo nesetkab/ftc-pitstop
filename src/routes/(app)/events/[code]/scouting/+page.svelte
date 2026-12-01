@@ -11,6 +11,7 @@
 
 	const view = getEventView();
 	const event = $derived(data.bundle.event);
+	const names = $derived(new Map(data.bundle.teams.map((team) => [team.number, team.name])));
 	const params = $derived(page.url.searchParams);
 	const sort = $derived(params.get('sort') === 'rank' ? 'rank' : 'team');
 	const per = $derived(params.get('per') === '1' ? '1' : '2');
@@ -67,6 +68,7 @@
 					code={event.code}
 					timeZone={event.timezone}
 					followed={view.followed}
+					{names}
 					compact={per === '2'}
 				/>
 			</div>
