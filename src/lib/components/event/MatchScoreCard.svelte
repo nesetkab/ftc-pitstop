@@ -143,6 +143,12 @@
 		}
 	}
 
+	@media (max-width: 480px) {
+		.name {
+			display: none;
+		}
+	}
+
 	@media (pointer: coarse) {
 		.teams {
 			gap: 0;
