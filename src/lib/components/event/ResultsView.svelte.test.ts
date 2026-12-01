@@ -30,6 +30,24 @@ describe('ResultsView', () => {
 		expect(document.querySelectorAll('li.card')).toHaveLength(8);
 	});
 
+	it('highlights a team when its number is clicked and clears on a second click', async () => {
+		const picks: (number | null)[] = [];
+		render(ResultsView, {
+			props: {
+				code: 'USAZGIQ',
+				matches: bundle.matches,
+				teams: bundle.teams,
+				onteam: (team: number | null) => picks.push(team)
+			}
+		});
+		const [button] = screen.getAllByRole('button', { name: '14624' });
+		await fireEvent.click(button);
+		expect(document.querySelectorAll('.card.ours')).toHaveLength(8);
+		await fireEvent.click(screen.getAllByRole('button', { name: '14624' })[0]);
+		expect(document.querySelectorAll('.card.ours')).toHaveLength(0);
+		expect(picks).toEqual([14624, null]);
+	});
+
 	it('switches to the points table', async () => {
 		show();
 		await fireEvent.click(screen.getByRole('button', { name: 'Points' }));

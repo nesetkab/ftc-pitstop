@@ -58,6 +58,11 @@
 	});
 	const chosen = $derived(teams.find((entry) => entry.number === team) ?? null);
 
+	function pick(number: number) {
+		team = team === number ? null : number;
+		onteam?.(team);
+	}
+
 	function flip() {
 		order = order === 'asc' ? 'desc' : 'asc';
 	}
@@ -79,7 +84,7 @@
 {#if shown.length === 0}
 	<EmptyState title={chosen ? `${chosen.number} has not played yet.` : 'No results yet.'} />
 {:else if mode === 'points'}
-	<ResultsTable {code} matches={shown} followed={marked} bind:order />
+	<ResultsTable {code} matches={shown} followed={marked} bind:order onpick={pick} />
 {:else}
 	{#each sections as section (section.title)}
 		<div class="section">
@@ -89,6 +94,7 @@
 			<MatchCards
 				items={section.list.map((match) => matchCard(match, { code, names, followed: marked }))}
 				label={section.title}
+				onpick={pick}
 			/>
 		</div>
 	{/each}

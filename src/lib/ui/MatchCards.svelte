@@ -32,9 +32,10 @@
 		items: MatchCard[];
 		label: string;
 		extra?: Snippet<[MatchCard]>;
+		onpick?: (team: number) => void;
 	}
 
-	let { items, label, extra }: Props = $props();
+	let { items, label, extra, onpick }: Props = $props();
 
 	const COLORS = ['red', 'blue'] as const;
 	const NAMES = { red: 'Red', blue: 'Blue' };
@@ -93,16 +94,31 @@
 							<span class="pending">{item.pending?.[color] ?? 'To be decided'}</span>
 						{:else}
 							{#each item[color] as entry (entry.team)}
-								<svelte:element
-									this={entry.href ? 'a' : 'span'}
-									class={['team', { me: entry.me, dim: entry.dim }]}
-									href={entry.href}
-								>
-									<span class="num">{entry.team}</span>
-									{#if entry.name}
-										<span class="name">{entry.name}</span>
-									{/if}
-								</svelte:element>
+								{#if onpick}
+									<span class={['team', { me: entry.me, dim: entry.dim }]}>
+										<button type="button" class="num pick" onclick={() => onpick(entry.team)}
+											>{entry.team}</button
+										>
+										{#if entry.name}
+											<svelte:element
+												this={entry.href ? 'a' : 'span'}
+												class="name"
+												href={entry.href}>{entry.name}</svelte:element
+											>
+										{/if}
+									</span>
+								{:else}
+									<svelte:element
+										this={entry.href ? 'a' : 'span'}
+										class={['team', { me: entry.me, dim: entry.dim }]}
+										href={entry.href}
+									>
+										<span class="num">{entry.team}</span>
+										{#if entry.name}
+											<span class="name">{entry.name}</span>
+										{/if}
+									</svelte:element>
+								{/if}
 							{/each}
 						{/if}
 						{#if item.score}
@@ -279,8 +295,24 @@
 		white-space: nowrap;
 	}
 
-	a.team:hover .num {
+	a.team:hover .num,
+	.pick:hover,
+	a.name:hover {
 		text-decoration: underline;
+	}
+
+	.pick {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	a.name {
+		text-decoration: none;
 	}
 
 	.team.me {
@@ -450,6 +482,11 @@
 			content: '';
 			position: absolute;
 			inset: -6px -4px;
+		}
+
+		.pick {
+			margin: -8px -6px -2px;
+			padding: 8px 6px 2px;
 		}
 	}
 </style>

@@ -48,6 +48,10 @@
 	);
 	const names = $derived(new Map(teams.map((entry) => [entry.number, entry.name])));
 	const chosen = $derived(teams.find((entry) => entry.number === team) ?? null);
+	function pick(number: number) {
+		team = team === number ? null : number;
+		onteam?.(team);
+	}
 </script>
 
 <TeamPicker {teams} {followed} bind:team bind:only count={ours.length} {onteam} />
@@ -73,6 +77,7 @@
 				{timing}
 				followed={marked}
 				{byDay}
+				onpick={pick}
 			/>
 		</div>
 	{/each}

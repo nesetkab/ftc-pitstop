@@ -5,14 +5,19 @@
 		me?: boolean;
 		lost?: boolean;
 		href?: string;
+		onclick?: () => void;
 	}
 
-	let { number, alliance, me = false, lost = false, href }: Props = $props();
+	let { number, alliance, me = false, lost = false, href, onclick }: Props = $props();
 </script>
 
-<svelte:element this={href ? 'a' : 'span'} class={['team-chip', alliance, { me, lost }]} {href}>
-	{number}
-</svelte:element>
+{#if onclick}
+	<button type="button" class={['team-chip', alliance, { me, lost }]} {onclick}>{number}</button>
+{:else}
+	<svelte:element this={href ? 'a' : 'span'} class={['team-chip', alliance, { me, lost }]} {href}>
+		{number}
+	</svelte:element>
+{/if}
 
 <style>
 	.team-chip {
@@ -47,7 +52,16 @@
 		opacity: 0.55;
 	}
 
-	a.team-chip:hover {
+	button.team-chip {
+		border: 0;
+		color: inherit;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	a.team-chip:hover,
+	button.team-chip:hover {
 		text-decoration: underline;
 	}
 

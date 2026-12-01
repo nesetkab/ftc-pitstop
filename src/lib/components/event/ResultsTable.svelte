@@ -14,9 +14,10 @@
 		matches: Match[];
 		followed?: ReadonlySet<number>;
 		order?: Order;
+		onpick?: (team: number) => void;
 	}
 
-	let { code, matches, followed = new Set(), order = $bindable('asc') }: Props = $props();
+	let { code, matches, followed = new Set(), order = $bindable('asc'), onpick }: Props = $props();
 
 	const played = $derived(matches.filter((match) => match.result !== null));
 	const rows = $derived(order === 'asc' ? played : [...played].reverse());
@@ -78,6 +79,7 @@
 									alliance={color}
 									me={followed.has(entry.team)}
 									lost={lost(match, color)}
+									onclick={onpick ? () => onpick(entry.team) : undefined}
 								/>
 							{/each}
 						</span>

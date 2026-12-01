@@ -17,6 +17,7 @@
 		timing?: EventTiming | null;
 		followed?: ReadonlySet<number>;
 		byDay?: boolean;
+		onpick?: (team: number) => void;
 	}
 
 	let {
@@ -27,7 +28,8 @@
 		forecasts = null,
 		timing = null,
 		followed = new Set(),
-		byDay = false
+		byDay = false,
+		onpick
 	}: Props = $props();
 
 	const showForecast = $derived(
@@ -87,6 +89,7 @@
 				items={group.cards}
 				label={group.day ? `Matches on ${longDate(group.day)}` : 'Match schedule'}
 				extra={showForecast ? chance : undefined}
+				{onpick}
 			/>
 		</div>
 	{/each}
