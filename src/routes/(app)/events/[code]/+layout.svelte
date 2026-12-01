@@ -111,7 +111,6 @@
 	};
 
 	const section = $derived(page.route.id?.split('/events/[code]/')[1] ?? '');
-	const showLede = $derived(lede !== null && section !== 'playoffs' && section !== 'now');
 	const teamTopic = $derived.by(() => {
 		const number = page.params.number;
 		if (section !== 'teams/[number]' || !number) return null;
@@ -231,7 +230,7 @@
 	<PageHeader
 		title={event.name}
 		meta={eventMeta(event)}
-		lede={showLede ? ledeLine : undefined}
+		lede={lede ? ledeLine : undefined}
 		status={(scheduled || started) && (progress.text !== '' || showUpdated)
 			? statusLine
 			: undefined}

@@ -50,22 +50,23 @@
 		const { ranking } = report;
 		if (ranking) {
 			const scope = report.league ? ' in the league' : '';
-			list.push(`Ranked ${ordinal(ranking.rank)} of ${report.rankedOf}${scope}`);
-			if (ranking.played > 0) {
-				list.push(record(ranking.wins, ranking.losses, ranking.ties));
-				list.push(`RS ${fixed(ranking.rs, 2)}`);
-			}
+			const place = `Ranked ${ordinal(ranking.rank)} of ${report.rankedOf}${scope}`;
+			list.push(
+				ranking.played > 0
+					? `${place} with a ${record(ranking.wins, ranking.losses, ranking.ties)} record and an RS of ${fixed(ranking.rs, 2)}.`
+					: `${place}.`
+			);
 		}
 		if (opr) {
-			const word = expected ? 'Expected aOPR' : 'aOPR';
-			list.push(`${word} ${fixed(opr.value)}, ${ordinal(opr.rank)} of ${opr.of} here`);
+			const word = expected ? 'expected aOPR' : 'aOPR';
+			list.push(`Its ${word} here is ${fixed(opr.value)}, ${ordinal(opr.rank)} of ${opr.of}.`);
 		}
 		if (report.season) {
 			list.push(
-				`Season aOPR ${fixed(report.season.opr)}, ${ordinal(report.season.rank)} of ${integer(report.season.of)}`
+				`Its season aOPR is ${fixed(report.season.opr)}, ${ordinal(report.season.rank)} of ${integer(report.season.of)}.`
 			);
 		}
-		return list;
+		return list.join(' ');
 	});
 
 	function digits(key: ReportPart): number {
@@ -96,12 +97,8 @@
 				<span class="num">{report.team}</span>
 				{#if report.name}<span class="name"><Brand text={report.name} /></span>{/if}
 			</h2>
-			{#if facts.length > 0}
-				<p class="facts">
-					{#each facts as fact (fact)}<span
-							><span class="dot" aria-hidden="true">·</span>{fact}</span
-						>{/each}
-				</p>
+			{#if facts}
+				<p class="facts">{facts}</p>
 			{/if}
 		</div>
 		{#if !compact}
@@ -387,21 +384,11 @@
 	}
 
 	.facts {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 2px 0;
-		margin-left: -20px;
-		clip-path: inset(0 0 0 20px);
+		max-width: 64em;
 		font-size: 14px;
 		color: var(--text-2);
 		font-variant-numeric: tabular-nums;
-	}
-
-	.dot {
-		display: inline-block;
-		width: 20px;
-		color: var(--text-3);
-		text-align: center;
+		text-wrap: pretty;
 	}
 
 	.actions {
@@ -544,6 +531,12 @@
 	.compact th.row {
 		padding: 5px 8px;
 		font-size: 13px;
+	}
+
+	@media screen and (min-width: 761px) {
+		.compact .grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
 	}
 
 	@media (max-width: 600px) {

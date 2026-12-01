@@ -150,9 +150,11 @@
 			{eventCode}
 		/>
 		{#if caveat}<p class="note"><Brand text={caveat} /></p>{/if}
-		{#if csvHref}
-			<p class="csv"><DownloadLink href="{csvHref}{query}" /></p>
-		{/if}
+	{/if}
+	{#if csvHref}
+		<p class="csv">
+			<DownloadLink href="{csvHref}{active === 'standings' ? query : `?view=${active}`}" />
+		</p>
 	{/if}
 {/if}
 
@@ -171,6 +173,17 @@
 	:global(.table-wrap.ranked .rank) {
 		box-sizing: border-box;
 		width: 64px;
+	}
+
+	@media (min-width: 601px) {
+		:global(.table-wrap.ranked table.t :is(th, td)) {
+			padding-inline: 10px;
+		}
+
+		:global(.table-wrap.ranked table.t tbody td) {
+			padding-block: 9px;
+			line-height: inherit;
+		}
 	}
 
 	@media (max-width: 600px) {

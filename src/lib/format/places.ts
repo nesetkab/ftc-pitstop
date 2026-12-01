@@ -306,6 +306,7 @@ const REGIONS: Record<string, string> = {
 	USTXWP: 'Texas West and Panhandle',
 	ONADOD: 'Military and Diplomatic',
 	CMPZ2: 'FIRST Championship',
+	CN: 'China',
 	NL: 'Benelux',
 	HK: 'Hong Kong',
 	MO: 'Macau',

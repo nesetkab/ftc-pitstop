@@ -203,9 +203,10 @@
 			{:else if ready}
 				<div class="panel">
 					<h3 class="sec-title">Our pick list</h3>
-					<EmptyState title="Make a shared pick list with your team.">
-						<a href="/w">Start a team workspace</a> to see your list here next to the live picks.
-					</EmptyState>
+					<EmptyState
+						title="Your team's shared pick list shows here."
+						action={{ href: '/w', label: 'Start a team workspace' }}
+					/>
 				</div>
 			{/if}
 		</div>

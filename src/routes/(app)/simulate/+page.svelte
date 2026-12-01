@@ -126,9 +126,7 @@
 
 	{#if fresh.length > 0}
 		<p class="note">
-			No matches yet this season for {fresh.map((team) => team.number).join(', ')}, so
-			{fresh.length === 1 ? 'its numbers start' : 'their numbers start'} from last season or a typical
-			new team.
+			No matches yet this season for {fresh.map((team) => team.number).join(', ')}.
 		</p>
 	{/if}
 	<Legend>
