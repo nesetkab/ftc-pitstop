@@ -1,6 +1,6 @@
 import type { EventAnalysis, RatingParts, SeasonRating, TeamRating } from '#lib/analysis/types.ts';
 import { opposite } from '#lib/components/event/matches.ts';
-import { fixed, integer } from '#lib/format/number.ts';
+import { integer } from '#lib/format/number.ts';
 import { ordinal } from '#lib/format/ordinal.ts';
 import { PART_LABELS } from '#lib/game/biobuzz.ts';
 import type { AllianceColor, EventBundle, Match, Ranking } from '#lib/types.ts';
