@@ -214,7 +214,7 @@
 
 {#if champ.feeders.some((feeder) => !feeder.confirmed)}
 	<p class="note">
-		"Expected" means the event hasn't posted where it sends teams, so PitStop goes by its region.
+		"Expected" means the event hasn't posted where it sends teams yet.
 	</p>
 {/if}
 
