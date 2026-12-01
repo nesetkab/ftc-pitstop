@@ -49,6 +49,7 @@
 			{ title: 'Playoff matches', list: shown.filter((match) => match.level === 'playoff') }
 		].filter((section) => section.list.length > 0)
 	);
+	const names = $derived(new Map(teams.map((entry) => [entry.number, entry.name])));
 	const chosen = $derived(teams.find((entry) => entry.number === team) ?? null);
 
 	function choose(event: Event & { currentTarget: HTMLSelectElement }) {
@@ -86,6 +87,7 @@
 			<ScheduleTable
 				{code}
 				matches={section.list}
+				{names}
 				{timezone}
 				{forecasts}
 				{timing}

@@ -298,21 +298,20 @@ describe('team page', () => {
 		expect(within(last).getByText('Endgame')).toBeInTheDocument();
 	});
 
-	it('lists each match with partners, opponents and the score', () => {
+	it('lists each match with both alliances and the score', () => {
 		show();
-		const table = screen.getByRole('table', {
+		const list = screen.getByRole('list', {
 			name: 'Matches for 26670 at Roadrunner - Gilbert Qualifier'
 		});
-		expect(within(table).getByRole('link', { name: 'M10' })).toHaveAttribute(
-			'href',
-			'/events/USAZGIQ/matches/p10'
-		);
-		expect(within(table).getByRole('link', { name: '18420' })).toHaveAttribute(
+		const final = within(list).getByRole('link', { name: 'M10' });
+		expect(final).toHaveAttribute('href', '/events/USAZGIQ/matches/p10');
+		const card = final.closest('li')!;
+		expect(within(card).getByRole('link', { name: /^18420/ })).toHaveAttribute(
 			'href',
 			'/teams/18420'
 		);
-		expect(within(table).getByText('L')).toBeInTheDocument();
-		expect(table).toHaveTextContent('81–178');
+		expect(within(card).getByText('L')).toBeInTheDocument();
+		expect(card.querySelector('.pair')).toHaveTextContent(/^(81–178|178–81)$/);
 	});
 
 	it('leaves out the matches section when no event has match data', () => {

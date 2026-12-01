@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { record, shortDate } from '#lib/format/index.ts';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
-	import Score from '#lib/ui/Score.svelte';
+	import MatchCards, { type MatchCard } from '#lib/ui/MatchCards.svelte';
 	import Table from '#lib/ui/Table.svelte';
 	import type { Meeting, PairRecord, Tally } from './compare.ts';
 
@@ -12,6 +12,30 @@
 	}
 
 	let { pairs, meetings, numbers }: Props = $props();
+
+	const events = $derived.by(() => {
+		const groups: { code: string; event: string; start: string; cards: MatchCard[] }[] = [];
+		for (const meeting of meetings) {
+			const group = groups.find((entry) => entry.code === meeting.code);
+			if (group) group.cards.push(cardOf(meeting));
+			else groups.push({ ...meeting, cards: [cardOf(meeting)] });
+		}
+		return groups;
+	});
+
+	function cardOf(meeting: Meeting): MatchCard {
+		const side = (teams: number[]) =>
+			teams.map((team) => ({ team, href: `/teams/${team}`, me: numbers.includes(team) }));
+		return {
+			key: `${meeting.code}:${meeting.key}`,
+			label: meeting.label,
+			href: `/events/${meeting.code}/matches/${meeting.key}`,
+			red: side(meeting.red),
+			blue: side(meeting.blue),
+			score: { red: meeting.redScore, blue: meeting.blueScore },
+			winner: meeting.winner ?? 'tie'
+		};
+	}
 
 	const count = (tally: Tally) => tally.wins + tally.losses + tally.ties;
 
@@ -61,47 +85,17 @@
 			{/each}
 		</tbody>
 	</Table>
-	<Table>
-		<caption class="visually-hidden">Matches with two or more of these teams</caption>
-		<thead>
-			<tr>
-				<th class="l opt" scope="col">Event</th>
-				<th class="l" scope="col">Match</th>
-				<th class="l" scope="col">Red</th>
-				<th class="l" scope="col">Blue</th>
-				<th scope="col">Score</th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each meetings as meeting (`${meeting.code}:${meeting.key}`)}
-				<tr>
-					<td class="l event opt">
-						<a href="/events/{meeting.code}">{meeting.event}</a>
-						<span class="date">{shortDate(meeting.start)}</span>
-					</td>
-					<td class="l">
-						<a class="match" href="/events/{meeting.code}/matches/{meeting.key}">{meeting.label}</a>
-						<span class="phone">{shortDate(meeting.start)} at {meeting.event}</span>
-					</td>
-					{#each ['red', 'blue'] as const as color (color)}
-						<td class="l">
-							<span class="chips">
-								{#each meeting[color] as team (team)}
-									<a
-										class={['chip', color, { other: !numbers.includes(team) }]}
-										href="/teams/{team}">{team}</a
-									>
-								{/each}
-							</span>
-						</td>
-					{/each}
-					<td class="score">
-						<Score left={meeting.redScore} right={meeting.blueScore} winner={meeting.winner} />
-					</td>
-				</tr>
-			{/each}
-		</tbody>
-	</Table>
+	<div class="meetings">
+		{#each events as group (group.code)}
+			<section class="event">
+				<h3 class="where">
+					<a href="/events/{group.code}">{group.event}</a>
+					<span class="date">{shortDate(group.start)}</span>
+				</h3>
+				<MatchCards items={group.cards} label="Matches at {group.event}" />
+			</section>
+		{/each}
+	</div>
 {/if}
 
 <style>
@@ -132,55 +126,30 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.event {
-		max-width: 280px;
+	.meetings {
+		display: grid;
+		gap: 18px;
 	}
 
-	.event a {
-		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
+	.event {
+		display: grid;
+		gap: 6px;
+	}
+
+	.where {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 2px 10px;
+		margin: 0;
+		font-size: 14px;
+		font-weight: 600;
 	}
 
 	.date {
 		font-size: 12.5px;
-		color: var(--text-3);
-	}
-
-	.match {
-		font-weight: 600;
-	}
-
-	.phone {
-		display: none;
-	}
-
-	.chips {
-		display: inline-flex;
-		gap: 4px;
-	}
-
-	.chip {
-		display: inline-block;
-		min-width: calc(var(--team-digits) + 12px);
-		padding: 2px 6px;
-		border-radius: var(--radius-chip);
-		font-weight: 600;
-		text-align: center;
-	}
-
-	.chip.red {
-		background: var(--red-wash);
-	}
-
-	.chip.blue {
-		background: var(--blue-wash);
-	}
-
-	.chip.other {
-		background: transparent;
-		color: var(--text-2);
 		font-weight: 400;
+		color: var(--text-3);
 	}
 
 	@media (max-width: 600px) {
@@ -192,25 +161,6 @@
 
 		.pin {
 			box-shadow: inset -1px 0 var(--line);
-		}
-
-		.phone {
-			display: block;
-			max-width: 34vw;
-			overflow: hidden;
-			font-size: 12.5px;
-			color: var(--text-3);
-			text-overflow: ellipsis;
-		}
-
-		.chips {
-			flex-direction: column;
-			align-items: flex-start;
-		}
-
-		.chip {
-			min-width: calc(var(--team-digits) + 8px);
-			padding-inline: 4px;
 		}
 	}
 </style>

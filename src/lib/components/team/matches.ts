@@ -1,26 +1,16 @@
-import { breakdownParts } from '#lib/game/biobuzz.ts';
 import type { AllianceColor, EventBundle, Match, TeamSeason } from '#lib/types.ts';
 
 export type MatchOutcome = 'win' | 'loss' | 'tie';
-
-export interface TeamMatchParts {
-	auto: number;
-	hive: number;
-	flower: number;
-	garden: number;
-	park: number;
-}
 
 export interface TeamMatchRow {
 	key: string;
 	label: string;
 	alliance: AllianceColor;
-	partners: number[];
-	opponents: number[];
+	red: number[];
+	blue: number[];
 	score: number | null;
 	against: number | null;
 	outcome: MatchOutcome | null;
-	parts: TeamMatchParts | null;
 	surrogate: boolean;
 }
 
@@ -31,9 +21,13 @@ export interface TeamMatchEvent {
 	end: string;
 	record: { wins: number; losses: number; ties: number };
 	rows: TeamMatchRow[];
+	names: Record<number, string>;
 }
 
-type MatchBundles = Record<string, Pick<EventBundle, 'matches'> | null>;
+type MatchBundles = Record<
+	string,
+	(Pick<EventBundle, 'matches'> & Partial<Pick<EventBundle, 'teams'>>) | null
+>;
 
 function rowFor(match: Match, team: number): TeamMatchRow | null {
 	const alliance: AllianceColor | null = match.red.some((entry) => entry.team === team)
@@ -52,8 +46,8 @@ function rowFor(match: Match, team: number): TeamMatchRow | null {
 		key: match.key,
 		label: match.label,
 		alliance,
-		partners: own.filter((entry) => entry.team !== team).map((entry) => entry.team),
-		opponents: match[other].map((entry) => entry.team),
+		red: match.red.map((entry) => entry.team),
+		blue: match.blue.map((entry) => entry.team),
 		score: mine?.total ?? null,
 		against: theirs?.total ?? null,
 		outcome: result
@@ -63,18 +57,7 @@ function rowFor(match: Match, team: number): TeamMatchRow | null {
 					? 'loss'
 					: 'tie'
 			: null,
-		parts: mine?.breakdown ? partsOf(breakdownParts(mine)) : null,
 		surrogate: seat?.surrogate ?? false
-	};
-}
-
-function partsOf(parts: TeamMatchParts): TeamMatchParts {
-	return {
-		auto: parts.auto,
-		hive: parts.hive,
-		flower: parts.flower,
-		garden: parts.garden,
-		park: parts.park
 	};
 }
 
@@ -98,8 +81,21 @@ export function teamMatches(
 				else if (row.outcome === 'loss') record.losses += 1;
 				else if (row.outcome === 'tie') record.ties += 1;
 			}
+			const seen = new Set(rows.flatMap((row) => [...row.red, ...row.blue]));
+			const names: Record<number, string> = {};
+			for (const entry of bundle.teams ?? []) {
+				if (seen.has(entry.number)) names[entry.number] = entry.name;
+			}
 			return [
-				{ code: event.code, name: event.name, start: event.start, end: event.end, record, rows }
+				{
+					code: event.code,
+					name: event.name,
+					start: event.start,
+					end: event.end,
+					record,
+					rows,
+					names
+				}
 			];
 		})
 		.sort((a, b) => b.start.localeCompare(a.start) || a.name.localeCompare(b.name));

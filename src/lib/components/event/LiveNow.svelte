@@ -11,14 +11,14 @@
 	import type { AllianceColor, EventBundle } from '#lib/types.ts';
 	import Arrow from '#lib/ui/Arrow.svelte';
 	import PredictionCard from '#lib/ui/PredictionCard.svelte';
-	import Score from '#lib/ui/Score.svelte';
+	import MatchCards, { type MatchCard } from '#lib/ui/MatchCards.svelte';
 	import Table from '#lib/ui/Table.svelte';
 	import TeamCell from '#lib/ui/TeamCell.svelte';
 	import TeamChip from '#lib/ui/TeamChip.svelte';
 	import Term from '#lib/ui/Term.svelte';
 	import MatchStakes from './MatchStakes.svelte';
 	import { matchHref, teamHref } from './matches.ts';
-	import type { NowMatch, NowStatus, ResultTag } from './now.ts';
+	import type { NowMatch, NowResult, NowStatus, ResultTag } from './now.ts';
 	import { NowSession } from './now.svelte.ts';
 	import { matchStakes } from './stakes.ts';
 
@@ -106,8 +106,48 @@
 		return null;
 	}
 
-	function favorite(match: NowMatch) {
+	function teams(numbers: number[]) {
+		return numbers.map((number) => ({
+			team: number,
+			name: names.get(number) ?? null,
+			href: teamHref(number, code),
+			me: followed.has(number)
+		}));
+	}
+
+	function upcomingCard(match: NowMatch): MatchCard {
 		const forecast = match.forecast;
+		return {
+			key: match.key,
+			label: match.label,
+			href: matchHref(code, match),
+			sub: match.status ? STATUS[match.status] : when(match),
+			red: teams(match.red),
+			blue: teams(match.blue),
+			pending: match.pending,
+			score: forecast
+				? { red: fixed(forecast.red.score, 0), blue: fixed(forecast.blue.score, 0) }
+				: null,
+			predicted: true,
+			ours: [...match.red, ...match.blue].some((number) => followed.has(number))
+		};
+	}
+
+	function resultCard(result: NowResult): MatchCard {
+		return {
+			key: result.key,
+			label: result.label,
+			href: matchHref(code, result),
+			red: teams(result.red),
+			blue: teams(result.blue),
+			score: { red: result.redScore, blue: result.blueScore },
+			winner: result.winner ?? 'tie',
+			ours: [...result.red, ...result.blue].some((number) => followed.has(number))
+		};
+	}
+
+	function favorite(match: NowMatch | undefined) {
+		const forecast = match?.forecast;
 		if (!forecast) return null;
 		return forecast.red.win >= forecast.blue.win
 			? { alliance: 'red' as const, label: 'Red', win: forecast.red.win }
@@ -266,46 +306,16 @@
 			{#if later.length > 0}
 				<section class="block">
 					<h2 class="sec-title">Coming up</h2>
-					<Table>
-						<caption class="visually-hidden">Next matches</caption>
-						<thead>
-							<tr>
-								<th class="l" scope="col">Match</th>
-								<th class="l" scope="col">Red</th>
-								<th class="l" scope="col">Blue</th>
-								<th class="opt" scope="col">Predicted</th>
-								<th scope="col">Win chance</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each later as match (match.key)}
-								{@const pick = favorite(match)}
-								<tr>
-									<td class="l">
-										<a class="label" href={matchHref(code, match)}>{match.label}</a>
-										<span class="sub">
-											{#if match.status}{STATUS[match.status]}{:else}{when(match) ?? ''}{/if}
-										</span>
-									</td>
-									<td class="l">{@render alliance(match.red, 'red', match.pending.red)}</td>
-									<td class="l">{@render alliance(match.blue, 'blue', match.pending.blue)}</td>
-									<td class="muted opt">
-										{#if match.forecast}
-											<Score
-												left={fixed(match.forecast.red.score, 0)}
-												right={fixed(match.forecast.blue.score, 0)}
-											/>
-										{/if}
-									</td>
-									<td>
-										{#if pick}
-											<span class={pick.alliance}>{pick.label}</span> {pct(pick.win)}
-										{/if}
-									</td>
-								</tr>
-							{/each}
-						</tbody>
-					</Table>
+					<MatchCards items={later.map(upcomingCard)} label="Next matches">
+						{#snippet extra(item)}
+							{@const pick = favorite(later.find((match) => match.key === item.key))}
+							{#if pick}
+								<span class="chance"
+									><span class={pick.alliance}>{pick.label}</span> {pct(pick.win)}</span
+								>
+							{/if}
+						{/snippet}
+					</MatchCards>
 				</section>
 			{/if}
 		</div>
@@ -380,39 +390,19 @@
 				{#if view.results.length === 0}
 					<p class="muted">No results yet.</p>
 				{:else}
-					<Table>
-						<caption class="visually-hidden">Latest results</caption>
-						<thead>
-							<tr>
-								<th class="l" scope="col">Match</th>
-								<th class="l" scope="col">Red</th>
-								<th scope="col">Score</th>
-								<th class="l" scope="col">Blue</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each view.results as result (result.key)}
-								<tr>
-									<td class="l">
-										<a class="label" href={matchHref(code, result)}>{result.label}</a>
-										{#each result.tags as tag (tag)}
-											<span
-												class="tag"
-												title={tag === 'upset'
-													? upsetNote(result.chance, result.winner)
-													: undefined}>{TAG[tag]}</span
-											>
-										{/each}
-									</td>
-									<td class="l">{@render alliance(result.red, 'red', null)}</td>
-									<td class="score">
-										<Score left={result.redScore} right={result.blueScore} winner={result.winner} />
-									</td>
-									<td class="l">{@render alliance(result.blue, 'blue', null)}</td>
-								</tr>
+					<MatchCards items={view.results.map(resultCard)} label="Latest results">
+						{#snippet extra(item)}
+							{@const result = view.results.find((entry) => entry.key === item.key)}
+							{#each result?.tags ?? [] as tag (tag)}
+								<span
+									class="tag"
+									title={tag === 'upset' && result
+										? upsetNote(result.chance, result.winner)
+										: undefined}>{TAG[tag]}</span
+								>
 							{/each}
-						</tbody>
-					</Table>
+						{/snippet}
+					</MatchCards>
 				{/if}
 			</section>
 
@@ -593,13 +583,7 @@
 		font-weight: 500;
 	}
 
-	.label {
-		font-weight: 600;
-	}
-
-	.sub {
-		display: block;
-		font-size: 12.5px;
+	.chance {
 		color: var(--text-2);
 	}
 

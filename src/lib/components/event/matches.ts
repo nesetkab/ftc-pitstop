@@ -1,5 +1,13 @@
 import { matchTitle, parseMatchDescription } from '#lib/format/match.ts';
 import type { AllianceColor, Match } from '#lib/types.ts';
+import type { MatchCard } from '#lib/ui/MatchCards.svelte';
+
+export interface CardContext {
+	code: string;
+	names?: ReadonlyMap<number, string>;
+	followed?: ReadonlySet<number>;
+	teamLink?: (team: number) => string;
+}
 
 export function teamNumbers(match: Match, color: AllianceColor): number[] {
 	return match[color].map((team) => team.team);
@@ -91,4 +99,31 @@ export function neighbors(matches: Match[], key: string) {
 		previous: index > 0 ? matches[index - 1] : null,
 		next: index >= 0 && index < matches.length - 1 ? matches[index + 1] : null
 	};
+}
+
+export function matchCard(match: Match, context: CardContext): MatchCard {
+	const { code, names, followed, teamLink = (team: number) => teamHref(team, code) } = context;
+	const side = (color: AllianceColor) =>
+		match[color].map((entry) => ({
+			team: entry.team,
+			name: names?.get(entry.team) ?? null,
+			href: teamLink(entry.team),
+			me: followed?.has(entry.team) ?? false,
+			dim: entry.noShow
+		}));
+	const result = match.result;
+	return {
+		key: match.key,
+		label: match.label,
+		href: matchHref(code, match),
+		red: side('red'),
+		blue: side('blue'),
+		score: result ? { red: result.red.total, blue: result.blue.total } : null,
+		winner: result ? (result.winner ?? 'tie') : null,
+		ours: followed ? hasAny(match, followed) : false
+	};
+}
+
+function hasAny(match: Match, teams: ReadonlySet<number>): boolean {
+	return [...match.red, ...match.blue].some((entry) => teams.has(entry.team));
 }

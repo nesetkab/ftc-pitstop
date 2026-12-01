@@ -156,12 +156,12 @@ describe('compare page', () => {
 			'href',
 			'/events/BBB/matches/p1'
 		);
-		const matches = screen.getByRole('table', { name: 'Matches with two or more of these teams' });
+		const matches = screen.getByRole('list', { name: 'Matches at Gilbert Qualifier' });
 		expect(within(matches).getByRole('link', { name: 'Q2' })).toHaveAttribute(
 			'href',
 			'/events/BBB/matches/q2'
 		);
-		expect(within(matches).getByText('Nov 14 at Gilbert Qualifier')).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Gilbert Qualifier Nov 14' })).toBeInTheDocument();
 		const shared = screen.getByRole('table', {
 			name: 'Events where two or more of these teams were entered'
 		});

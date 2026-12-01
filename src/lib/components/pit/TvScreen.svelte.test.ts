@@ -326,8 +326,8 @@ describe('PhoneScreen', () => {
 		await fireEvent.click(matches);
 		expect(matches).toHaveAttribute('aria-pressed', 'true');
 		const ours = screen.getByRole('link', { name: 'Q26' }).closest('li')!;
-		expect(ours.querySelector('.side.red')).toHaveTextContent(/^Red/);
-		expect(ours.querySelector('.side.blue')).toHaveTextContent(/^Blue/);
+		expect(ours.querySelector('.alliance.red')).toHaveTextContent(/^Red/);
+		expect(ours.querySelector('.alliance.blue')).toHaveTextContent(/^Blue/);
 	});
 
 	it('says our qualification matches are done while others still play', () => {
@@ -426,7 +426,7 @@ describe('PhoneScreen', () => {
 		phone('default');
 		await fireEvent.click(screen.getByRole('button', { name: 'Matches' }));
 		const ours = screen.getByRole('link', { name: 'Q26' }).closest('li')!;
-		expect(ours.querySelector('.side.red a')).toHaveAttribute(
+		expect(ours.querySelector('.alliance.red a')).toHaveAttribute(
 			'href',
 			'/events/USAZGIQ/teams/25620'
 		);

@@ -12,7 +12,6 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import MatchList from '#lib/ui/MatchList.svelte';
 	import PredictionCard from '#lib/ui/PredictionCard.svelte';
-	import Score from '#lib/ui/Score.svelte';
 	import TeamChip from '#lib/ui/TeamChip.svelte';
 	import Toggle from '#lib/ui/Toggle.svelte';
 	import { ALERT_OPTIONS, type AlertKey, type AlertSettings } from './alerts.ts';
@@ -41,7 +40,8 @@
 	import type { Permission } from './notify.svelte.ts';
 	import type { Connection } from './poll.ts';
 	import type { QueueCall } from './queue.ts';
-	import { sideOf } from '#lib/components/event/matches.ts';
+	import { matchCard } from '#lib/components/event/matches.ts';
+	import MatchCards, { type MatchCard } from '#lib/ui/MatchCards.svelte';
 	import { lastMatch, moveText, type RankMemory } from './standing.ts';
 	import StreamPlayer from './StreamPlayer.svelte';
 	import Swap from '#lib/ui/Swap.svelte';
@@ -106,6 +106,23 @@
 	const text = $derived(next ? heroText(next, call, now, timeZone, view.delaySeconds) : null);
 	const href = (key: string) => `/events/${event.code}/matches/${key}`;
 	const teamHref = (number: number) => `/events/${event.code}/teams/${number}`;
+
+	function scheduleCard(match: Match): MatchCard {
+		const card = matchCard(match, {
+			code: event.code,
+			names: view.names,
+			followed: new Set([view.team]),
+			teamLink: teamHref
+		});
+		if (match.result) return card;
+		const sub =
+			match.actualTime !== null
+				? 'On field'
+				: match.scheduledTime !== null
+					? dayTime(match.scheduledTime, now, timeZone)
+					: null;
+		return { ...card, sub };
+	}
 	const called = $derived(text?.urgent === true);
 	const countdown = $derived(next ? queueCountdown(next, call, now) : null);
 	const field = $derived(fieldLine(view));
@@ -440,45 +457,11 @@
 		{:else}
 			<section class="sec">
 				<h2 class="sec-title">All matches</h2>
-				<ol class="schedule">
-					{#each matches as match (match.key)}
-						{@const ours = sideOf(match, view.team) !== null}
-						<li class={{ ours, done: match.result !== null }}>
-							<a class="label" href={href(match.key)}>{match.label}</a>
-							<span class="when">
-								{#if match.result}
-									<Score
-										left={match.result.red.total}
-										right={match.result.blue.total}
-										winner={match.result.winner}
-									/>
-								{:else if match.actualTime !== null}
-									On field
-								{:else if match.scheduledTime !== null}
-									{dayTime(match.scheduledTime, now, timeZone)}
-								{/if}
-							</span>
-							<span class="side red">
-								<span class="visually-hidden">Red</span>
-								{#each match.red as slot (slot.team)}
-									<a class={{ me: slot.team === view.team }} href={teamHref(slot.team)}
-										>{slot.team}</a
-									>
-								{/each}
-							</span>
-							<span class="side blue">
-								<span class="visually-hidden">Blue</span>
-								{#each match.blue as slot (slot.team)}
-									<a class={{ me: slot.team === view.team }} href={teamHref(slot.team)}
-										>{slot.team}</a
-									>
-								{/each}
-							</span>
-						</li>
-					{:else}
-						<li class="empty">The match schedule hasn't been posted yet.</li>
-					{/each}
-				</ol>
+				{#if matches.length === 0}
+					<p class="muted">The match schedule hasn't been posted yet.</p>
+				{:else}
+					<MatchCards items={matches.map(scheduleCard)} label="All matches" />
+				{/if}
 			</section>
 		{/if}
 	</main>
@@ -744,8 +727,7 @@
 	}
 
 	.alliances,
-	.awards,
-	.schedule {
+	.awards {
 		display: grid;
 		margin: 0;
 		padding: 0;
@@ -782,69 +764,6 @@
 		padding: 6px 0;
 		border-bottom: 1px solid var(--line);
 		font-size: 14px;
-	}
-
-	.schedule li {
-		display: grid;
-		grid-template-columns: 44px 64px minmax(0, 1fr) minmax(0, 1fr);
-		align-items: baseline;
-		gap: 8px;
-		padding: 8px 0;
-		border-bottom: 1px solid var(--line);
-		font-size: 14px;
-		font-variant-numeric: tabular-nums;
-	}
-
-	.schedule li.ours {
-		margin: 0 -8px;
-		padding-inline: 8px;
-		background: var(--accent-wash);
-	}
-
-	.schedule .label {
-		font-weight: 600;
-		text-decoration: none;
-	}
-
-	.schedule .when {
-		color: var(--text-2);
-		white-space: nowrap;
-	}
-
-	.schedule li.done .when {
-		color: var(--text);
-	}
-
-	.side {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 2px 8px;
-	}
-
-	.side.red {
-		color: var(--red);
-	}
-
-	.side.blue {
-		color: var(--blue);
-	}
-
-	.side a {
-		color: inherit;
-		text-decoration: none;
-	}
-
-	.side .me {
-		font-weight: 600;
-		text-decoration: underline;
-		text-decoration-thickness: 2px;
-		text-decoration-color: var(--accent);
-		text-underline-offset: 3px;
-	}
-
-	.schedule li.empty {
-		display: block;
-		color: var(--text-2);
 	}
 
 	.tabs {
