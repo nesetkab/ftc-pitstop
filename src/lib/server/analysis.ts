@@ -43,6 +43,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const RETRY = 10 * MINUTE;
 const DAY_SECONDS = 86_400;
+const HOMES_WAIT_MS = 1_000;
 
 export const RATINGS_POLICY: CachePolicy = { ttl: 3600, maxStale: DAY_SECONDS };
 
@@ -162,7 +163,7 @@ export function createAnalysis(deps: AnalysisDeps) {
 			previous,
 			now: now(),
 			complete: season.missing.length === 0,
-			homes: await homes
+			homes: (await settleWithin(homes, HOMES_WAIT_MS)) ?? new Map()
 		});
 	}
 
