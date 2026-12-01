@@ -213,9 +213,7 @@
 {/if}
 
 {#if champ.feeders.some((feeder) => !feeder.confirmed)}
-	<p class="note">
-		"Expected" means the event hasn't posted where it sends teams yet.
-	</p>
+	<p class="note">"Expected" means the event hasn't posted where it sends teams yet.</p>
 {/if}
 
 <style>
