@@ -24,7 +24,7 @@
 	}: Props = $props();
 
 	const side = 300;
-	const margin = { top: 12, right: 14, bottom: 44, left: 48 };
+	const margin = { top: 12, right: 24, bottom: 44, left: 62 };
 	const width = margin.left + side + margin.right;
 	const height = margin.top + side + margin.bottom;
 	const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1];
@@ -76,7 +76,7 @@
 			{/each}
 		{/each}
 		<text class="axis" x={x(0.5)} y={height - 6} text-anchor="middle">{xTitle}</text>
-		<text class="axis" transform="rotate(-90)" x={-y(0.5)} y="13" text-anchor="middle"
+		<text class="axis" transform="rotate(-90)" x={-y(0.5)} y="12" text-anchor="middle"
 			>{yTitle}</text
 		>
 	</svg>

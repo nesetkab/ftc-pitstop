@@ -174,5 +174,9 @@
 		.region-list :global(td.top .name) {
 			display: none;
 		}
+
+		.region-list :global(td.top) {
+			white-space: normal;
+		}
 	}
 </style>
