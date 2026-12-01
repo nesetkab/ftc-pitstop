@@ -3,13 +3,14 @@
 		number: number;
 		alliance?: 'red' | 'blue';
 		me?: boolean;
+		lost?: boolean;
 		href?: string;
 	}
 
-	let { number, alliance, me = false, href }: Props = $props();
+	let { number, alliance, me = false, lost = false, href }: Props = $props();
 </script>
 
-<svelte:element this={href ? 'a' : 'span'} class={['team-chip', alliance, { me }]} {href}>
+<svelte:element this={href ? 'a' : 'span'} class={['team-chip', alliance, { me, lost }]} {href}>
 	{number}
 </svelte:element>
 
@@ -29,14 +30,21 @@
 
 	.red {
 		background: var(--red-wash);
+		box-shadow: inset 0 -2px var(--red);
 	}
 
 	.blue {
 		background: var(--blue-wash);
+		box-shadow: inset 0 -2px var(--blue);
 	}
 
 	.me {
-		box-shadow: inset 0 0 0 2px var(--accent);
+		outline: 2px solid var(--accent);
+		outline-offset: -2px;
+	}
+
+	.lost {
+		opacity: 0.55;
 	}
 
 	a.team-chip:hover {

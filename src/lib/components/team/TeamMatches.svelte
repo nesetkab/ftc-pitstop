@@ -27,6 +27,11 @@
 	];
 
 	const OUTCOME: Record<MatchOutcome, string> = { win: 'W', loss: 'L', tie: 'T' };
+	const WINNER: Record<MatchOutcome, 'left' | 'right' | 'tie'> = {
+		win: 'left',
+		loss: 'right',
+		tie: 'tie'
+	};
 
 	let opened = $state<string[]>([]);
 
@@ -95,7 +100,7 @@
 								<td>
 									{#if row.outcome && row.score !== null && row.against !== null}
 										<span class={['outcome', row.outcome]}>{OUTCOME[row.outcome]}</span>
-										<Score left={row.score} right={row.against} winner="left" />
+										<Score left={row.score} right={row.against} winner={WINNER[row.outcome]} />
 									{:else}
 										<span class="faint">Not played</span>
 									{/if}
@@ -201,10 +206,16 @@
 
 	.outcome {
 		display: inline-block;
-		width: 1.2em;
-		margin-right: 4px;
+		width: 1.6em;
+		margin-right: 6px;
+		border-radius: var(--radius-chip);
 		font-weight: 600;
 		text-align: center;
+	}
+
+	.outcome.win {
+		background: var(--accent-wash);
+		color: var(--accent);
 	}
 
 	.outcome.loss,

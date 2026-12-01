@@ -5,6 +5,11 @@ export function teamNumbers(match: Match, color: AllianceColor): number[] {
 	return match[color].map((team) => team.team);
 }
 
+export function lost(match: Match, color: AllianceColor): boolean {
+	const winner = match.result?.winner ?? null;
+	return winner !== null && winner !== color;
+}
+
 export function quals(matches: Match[]): Match[] {
 	return matches.filter((match) => match.level === 'qual');
 }

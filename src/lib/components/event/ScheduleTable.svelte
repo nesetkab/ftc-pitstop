@@ -8,7 +8,7 @@
 	import Score from '#lib/ui/Score.svelte';
 	import TeamChip from '#lib/ui/TeamChip.svelte';
 	import { localDate } from '#lib/format/calendar.ts';
-	import { matchHref } from './matches.ts';
+	import { lost, matchHref } from './matches.ts';
 
 	interface Props {
 		code: string;
@@ -123,14 +123,24 @@
 					<td class="l">
 						<span class="chips">
 							{#each match.red as entry (entry.team)}
-								<TeamChip number={entry.team} alliance="red" me={followed.has(entry.team)} />
+								<TeamChip
+									number={entry.team}
+									alliance="red"
+									me={followed.has(entry.team)}
+									lost={lost(match, 'red')}
+								/>
 							{/each}
 						</span>
 					</td>
 					<td class="l">
 						<span class="chips">
 							{#each match.blue as entry (entry.team)}
-								<TeamChip number={entry.team} alliance="blue" me={followed.has(entry.team)} />
+								<TeamChip
+									number={entry.team}
+									alliance="blue"
+									me={followed.has(entry.team)}
+									lost={lost(match, 'blue')}
+								/>
 							{/each}
 						</span>
 					</td>

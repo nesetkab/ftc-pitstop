@@ -64,7 +64,7 @@
 						</div>
 					</td>
 					{#if result}
-						<td class={['v', { lean: !won }]}>{result[color].total}</td>
+						<td class={['v', { lean: !won, [color]: won }]}>{result[color].total}</td>
 					{/if}
 					{#if forecast}
 						<td class="v small">{fixed(forecast[color].score, 0)}</td>
@@ -103,6 +103,14 @@
 
 	.team.me b {
 		box-shadow: inset 0 -2px 0 var(--accent);
+	}
+
+	.v.red {
+		color: var(--red);
+	}
+
+	.v.blue {
+		color: var(--blue);
 	}
 
 	.v.small {

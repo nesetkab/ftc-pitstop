@@ -60,6 +60,7 @@ describe('pitView during quals', () => {
 				detail: 'with 15058',
 				value: '36–26',
 				state: 'done',
+				tone: 'win',
 				href: undefined
 			},
 			{
@@ -68,6 +69,7 @@ describe('pitView during quals', () => {
 				detail: 'with 18421',
 				value: '74–26',
 				state: 'done',
+				tone: 'win',
 				href: undefined
 			},
 			{
@@ -76,6 +78,7 @@ describe('pitView during quals', () => {
 				detail: 'with 2844',
 				value: '61–22',
 				state: 'done',
+				tone: 'win',
 				href: undefined
 			},
 			{
@@ -84,6 +87,7 @@ describe('pitView during quals', () => {
 				detail: 'Red, with 25620',
 				value: '',
 				state: 'next',
+				tone: 'red',
 				href: undefined
 			},
 			{
@@ -92,6 +96,7 @@ describe('pitView during quals', () => {
 				detail: 'Blue, with 26128',
 				value: '',
 				state: 'upcoming',
+				tone: 'blue',
 				href: undefined
 			}
 		]);
