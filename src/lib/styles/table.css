@@ -165,6 +165,7 @@ table.t.sticky thead {
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
+		min-width: min-content;
 		max-width: min(9em, 28vw);
 		overflow: hidden;
 		overflow-wrap: break-word;
