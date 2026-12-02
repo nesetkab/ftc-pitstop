@@ -591,10 +591,6 @@
 			gap: 8px 20px;
 		}
 
-		.screen-only {
-			display: none;
-		}
-
 		.report.compact :global(table.t td),
 		.compact th.row.row {
 			padding: 2px 6px;

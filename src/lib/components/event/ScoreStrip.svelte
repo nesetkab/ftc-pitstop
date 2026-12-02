@@ -251,5 +251,15 @@
 		.value {
 			background: none;
 		}
+
+		.compact {
+			--plot: 48px;
+			--top: 12px;
+			--label: 14px;
+		}
+
+		.compact .key {
+			display: none;
+		}
 	}
 </style>
