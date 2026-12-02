@@ -34,7 +34,8 @@
 			</span>
 			<span class="where">
 				<a href="/events/{record.event}/matches/{record.key}">{record.label} {side}</a>
-				at <a href="/events/{record.event}"><Brand text={eventName} /></a>, {shortDate(record.day)}
+				at <a href="/events/{record.event}"><Brand text={eventName} /></a>,
+				<span class="day">{shortDate(record.day)}</span>
 			</span>
 		</div>
 	</div>
@@ -68,8 +69,6 @@
 		display: flex;
 		align-items: baseline;
 		gap: 14px;
-		padding-top: 8px;
-		border-top: 1px solid var(--line-2);
 		font-variant-numeric: tabular-nums;
 	}
 
@@ -120,6 +119,10 @@
 
 	.where {
 		color: var(--text-2);
+	}
+
+	.day {
+		white-space: nowrap;
 	}
 
 	.where a {

@@ -27,7 +27,7 @@
 			label: 'Teams',
 			numeric: true,
 			sort: (region) => region.teams,
-			text: (region) => (region.teams === null ? '—' : integer(region.teams)),
+			cell: teams,
 			hide: 'phone',
 			class: 'count'
 		},
@@ -78,6 +78,10 @@
 {#snippet name(region: RegionSummary)}
 	<a href="/regions/{region.code}"><Brand text={region.name} /></a>
 	<span class="sub">{teamCount(region)}</span>
+{/snippet}
+
+{#snippet teams(region: RegionSummary)}
+	{#if region.teams === null}<span class="faint">–</span>{:else}{integer(region.teams)}{/if}
 {/snippet}
 
 {#snippet played(region: RegionSummary)}

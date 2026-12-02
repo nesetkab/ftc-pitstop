@@ -148,7 +148,8 @@ describe('home page', () => {
 
 	it('offers a team search to follow when none are followed', async () => {
 		show({ today, week });
-		expect(await screen.findByRole('heading', { name: 'Your teams' })).toBeInTheDocument();
+		expect(await screen.findByRole('heading', { name: 'Follow a team' })).toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Your teams' })).not.toBeInTheDocument();
 		expect(screen.getByRole('searchbox', { name: 'Team number or name' })).toBeInTheDocument();
 	});
 
@@ -172,7 +173,7 @@ describe('home page', () => {
 		expect(screen.queryByRole('region', { name: 'What PitStop does' })).not.toBeInTheDocument();
 		cleanup();
 		show({ today, week });
-		await screen.findByRole('heading', { name: 'Your teams' });
+		await screen.findByRole('heading', { name: 'Follow a team' });
 		expect(screen.queryByRole('region', { name: 'What PitStop does' })).not.toBeInTheDocument();
 	});
 

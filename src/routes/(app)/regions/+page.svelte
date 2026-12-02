@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '#lib/components/tools/controls.css';
 	import EventSections from '#lib/components/event/EventSections.svelte';
 	import { REGION_BUCKETS } from '#lib/components/event/event-list.ts';
 	import RegionList from '#lib/components/region/RegionList.svelte';
@@ -13,17 +14,27 @@
 	let { data }: PageProps = $props();
 
 	let sort = $state<SortState | null>(null);
+	let query = $state('');
 
 	const groups = $derived(
 		REGION_BUCKETS.map(({ bucket, label }) => ({
 			bucket,
 			label,
-			regions: listed
+			regions: matching
 				.filter((region) => region.bucket === bucket)
 				.sort((a, b) => a.name.localeCompare(b.name))
 		})).filter((group) => group.regions.length > 0)
 	);
 	const listed = $derived(data.regions.filter((region) => region.events > 0));
+	const needle = $derived(query.trim().toLowerCase());
+	const matching = $derived(
+		needle
+			? listed.filter(
+					(region) =>
+						region.name.toLowerCase().includes(needle) || region.code.toLowerCase() === needle
+				)
+			: listed
+	);
 </script>
 
 <Seo
@@ -45,6 +56,24 @@
 {#if listed.length === 0}
 	<EmptyState title="The event list is still loading. Try again soon." />
 {:else}
+	<form class="find" role="search" onsubmit={(event) => event.preventDefault()}>
+		<label>
+			<span class="visually-hidden">Find a region</span>
+			<input
+				class="ctl-input"
+				type="search"
+				placeholder="Find a region"
+				autocomplete="off"
+				spellcheck="false"
+				bind:value={query}
+			/>
+		</label>
+	</form>
+	{#if groups.length === 0}
+		<EmptyState title="No regions match.">
+			<button type="button" class="link" onclick={() => (query = '')}>Clear search</button>
+		</EmptyState>
+	{/if}
 	{#each groups as group (group.bucket)}
 		<section aria-labelledby="{group.bucket}-title">
 			<h2 class="sec-title" id="{group.bucket}-title">{group.label}</h2>
@@ -57,5 +86,33 @@
 	section {
 		display: grid;
 		gap: 10px;
+	}
+
+	.find label {
+		display: block;
+		max-width: 360px;
+	}
+
+	.link {
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--text);
+		font: inherit;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		text-decoration-thickness: 1px;
+	}
+
+	@media (pointer: coarse) {
+		.find input {
+			min-height: 40px;
+		}
+	}
+
+	@media (pointer: coarse), (max-width: 600px) {
+		.find input {
+			font-size: 16px;
+		}
 	}
 </style>

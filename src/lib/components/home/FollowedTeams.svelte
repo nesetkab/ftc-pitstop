@@ -1,3 +1,7 @@
+<script lang="ts" module>
+	const pending = $state<{ focus: number | null }>({ focus: null });
+</script>
+
 <script lang="ts">
 	import Brand from '#lib/ui/Brand.svelte';
 	import { compareHref, MAX_COMPARE } from '#lib/components/compare/compare.ts';
@@ -13,6 +17,12 @@
 	} from './followed.ts';
 	import TeamFinder from './TeamFinder.svelte';
 
+	interface Props {
+		view: 'teams' | 'finder';
+	}
+
+	let { view }: Props = $props();
+
 	const REFRESH_MS = 60_000;
 	const STANDING_ORDER = { today: 0, next: 1, last: 2, none: 3 } as const;
 
@@ -22,13 +32,12 @@
 	let feeds = $state.raw<Record<string, LiveFeed | null>>({});
 	let now = $state(Date.now());
 	let list = $state<HTMLUListElement>();
-	let focusTeam = $state<number | null>(null);
 
 	const teams = $derived(follows.teams.slice(0, MAX_FOLLOWED));
 	const ordered = $derived(
 		[...teams].sort((a, b) => STANDING_ORDER[standingOf(a)] - STANDING_ORDER[standingOf(b)])
 	);
-	const query = $derived(teamListQuery(teams));
+	const query = $derived(view === 'teams' ? teamListQuery(teams) : '');
 	const liveCodes = $derived(
 		[
 			...new Set(
@@ -96,9 +105,10 @@
 	});
 
 	$effect(() => {
-		if (focusTeam === null || !list) return;
-		list.querySelector<HTMLAnchorElement>(`a[href="/teams/${focusTeam}"]`)?.focus();
-		focusTeam = null;
+		const team = pending.focus;
+		if (team === null || !list) return;
+		list.querySelector<HTMLAnchorElement>(`a[href="/teams/${team}"]`)?.focus();
+		pending.focus = null;
 	});
 
 	function standingOf(team: number): keyof typeof STANDING_ORDER {
@@ -118,31 +128,36 @@
 	}
 </script>
 
-<section aria-labelledby="your-teams">
-	<div class="head">
-		<h2 class="sec-title" id="your-teams">Your teams</h2>
-		{#if ready && teams.length >= 2}
-			<a class="more" href={compareHref(teams.slice(0, MAX_COMPARE))}>
-				Compare {teams.length > MAX_COMPARE ? `the first ${MAX_COMPARE}` : 'these teams'}
-			</a>
-		{/if}
-	</div>
+{#if view === 'finder'}
 	{#if !ready || teams.length === 0}
-		<div class={['finder', { pending: !ready }]}>
-			<TeamFinder onfollow={(team) => (focusTeam = team)} />
-			<p class="empty">Teams you follow show here with their next match and rank.</p>
+		<section class={['finder', { pending: !ready }]} aria-labelledby="follow-title">
+			<h2 class="sec-title" id="follow-title">Follow a team</h2>
+			<TeamFinder onfollow={(team) => (pending.focus = team)} />
+			<p class="empty">Followed teams show at the top with their next match and rank.</p>
+		</section>
+	{/if}
+{:else if !ready}
+	<div class="ghost" aria-hidden="true">
+		<span class="sec-title">Your teams</span>
+		<ul class="teams">
+			{#each [0, 1] as index (index)}
+				<li>
+					<span class="sk-line"><Skeleton width="60%" /></span>
+					<span class="sk-line"><Skeleton width="80%" /></span>
+				</li>
+			{/each}
+		</ul>
+	</div>
+{:else if teams.length > 0}
+	<section aria-labelledby="your-teams">
+		<div class="head">
+			<h2 class="sec-title" id="your-teams">Your teams</h2>
+			{#if teams.length >= 2}
+				<a class="more" href={compareHref(teams.slice(0, MAX_COMPARE))}>
+					Compare {teams.length > MAX_COMPARE ? `the first ${MAX_COMPARE}` : 'these teams'}
+				</a>
+			{/if}
 		</div>
-		{#if !ready}
-			<ul class="teams ghost" aria-hidden="true">
-				{#each [0, 1] as index (index)}
-					<li>
-						<span class="sk-line"><Skeleton width="60%" /></span>
-						<span class="sk-line"><Skeleton width="80%" /></span>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	{:else}
 		<ul class="teams" bind:this={list}>
 			{#each ordered as team (team)}
 				{@const row = info[team]}
@@ -245,14 +260,16 @@
 		{#if follows.teams.length > MAX_FOLLOWED}
 			<p class="note">Showing {MAX_FOLLOWED} of {follows.teams.length} followed teams.</p>
 		{/if}
-	{/if}
-</section>
+	</section>
+{/if}
 
 <style>
-	section {
+	section,
+	.ghost {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 10px;
+		align-content: start;
 	}
 
 	.head {
@@ -261,11 +278,6 @@
 		align-items: baseline;
 		justify-content: space-between;
 		gap: 4px 16px;
-	}
-
-	.finder {
-		display: grid;
-		gap: 10px;
 	}
 
 	.empty {
@@ -283,7 +295,7 @@
 	}
 
 	:global(:root[data-following]) .pending,
-	.teams.ghost {
+	.ghost {
 		display: none;
 	}
 
@@ -299,7 +311,7 @@
 	.teams {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-		gap: 16px 32px;
+		gap: 12px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -309,8 +321,9 @@
 		display: grid;
 		gap: 4px;
 		align-content: start;
-		padding: 1px 0 1px 12px;
-		border-left: 2px solid var(--accent);
+		padding: 10px 14px 12px;
+		border-radius: var(--radius-panel);
+		background: var(--accent-wash);
 		font-size: 14px;
 	}
 
