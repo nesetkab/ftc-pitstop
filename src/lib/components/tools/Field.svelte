@@ -3,9 +3,7 @@
 <script lang="ts">
 	import dark from '#lib/assets/fields/biobuzz-dark.webp';
 	import light from '#lib/assets/fields/biobuzz-light.webp';
-
-	const SIDE = 440;
-	const START = 20;
+	import { VIEW_SIZE as SIDE, VIEW_START as START } from '#lib/workspace/board.ts';
 </script>
 
 <g class="field">

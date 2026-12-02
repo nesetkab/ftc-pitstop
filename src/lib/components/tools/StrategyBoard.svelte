@@ -26,6 +26,9 @@
 		stepBack,
 		stepForward,
 		thin,
+		VIEW_BOX,
+		VIEW_SIZE,
+		VIEW_START,
 		type BoardOp,
 		type History,
 		type Point
@@ -435,7 +438,7 @@
 				<svg
 					bind:this={svg}
 					class={['surface', tool, { drawing: editable }]}
-					viewBox="0 0 480 480"
+					viewBox={VIEW_BOX}
 					role="img"
 					aria-label="BIOBUZZ field{plan ? `, ${plan.name}` : ''}"
 					onpointerdown={editable ? down : undefined}
@@ -454,8 +457,8 @@
 				{#if editing}
 					<input
 						class="ctl-input entry"
-						style:left="{(editing.x / 480) * 100}%"
-						style:top="{((editing.y - 22) / 480) * 100}%"
+						style:left="{((editing.x - VIEW_START) / VIEW_SIZE) * 100}%"
+						style:top="{((editing.y - 22 - VIEW_START) / VIEW_SIZE) * 100}%"
 						aria-label="Text on the field"
 						placeholder="Type, then press Enter"
 						maxlength="60"
@@ -695,6 +698,7 @@
 		display: block;
 		width: 100%;
 		height: 100%;
+		overflow: visible;
 	}
 
 	svg.drawing {
@@ -867,7 +871,11 @@
 		}
 
 		.canvas {
-			padding: 6px;
+			padding: 0 0 8px;
+		}
+
+		.canvas > .ctl-error {
+			padding-inline: 12px;
 		}
 	}
 

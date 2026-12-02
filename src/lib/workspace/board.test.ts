@@ -65,19 +65,19 @@ function boards(...shapes: Shape[]): Boards {
 }
 
 describe('coordinates', () => {
-	const box = { left: 100, top: 50, width: 240, height: 240 };
+	const box = { left: 100, top: 50, width: 220, height: 220 };
 
-	it('maps the page position onto the 480 unit field', () => {
-		expect(clientToField(box, 100, 50)).toEqual({ x: 0, y: 0 });
-		expect(clientToField(box, 220, 170)).toEqual({ x: 240, y: 240 });
-		expect(clientToField(box, 340, 290)).toEqual({ x: 480, y: 480 });
-		expect(clientToField(box, 160, 110)).toEqual({ x: 120, y: 120 });
+	it('maps the page position onto the field drawing inside the 480 unit board', () => {
+		expect(clientToField(box, 100, 50)).toEqual({ x: 20, y: 20 });
+		expect(clientToField(box, 210, 160)).toEqual({ x: 240, y: 240 });
+		expect(clientToField(box, 320, 270)).toEqual({ x: 460, y: 460 });
+		expect(clientToField(box, 150, 100)).toEqual({ x: 120, y: 120 });
 	});
 
 	it('clamps points that leave the field and rounds to a tenth', () => {
 		expect(clientToField(box, -500, 9000)).toEqual({ x: -10, y: 490 });
-		expect(clientToField(box, 101, 51)).toEqual({ x: 2, y: 2 });
-		expect(clientToField(box, 100.37, 50)).toEqual({ x: 0.7, y: 0 });
+		expect(clientToField(box, 101, 51)).toEqual({ x: 22, y: 22 });
+		expect(clientToField(box, 100.37, 50)).toEqual({ x: 20.7, y: 20 });
 	});
 
 	it('survives a box with no size', () => {
