@@ -23,19 +23,21 @@
 
 	let { rows, start, filters, caption = 'Teams ranked by season aOPR' }: Props = $props();
 
-	const STATS: { key: LeaderboardSort; label: string; optional?: boolean }[] = [
+	const STATS: { key: LeaderboardSort; label: string }[] = [
 		{ key: 'opr', label: 'aOPR' },
 		{ key: 'auto', label: 'Auto' },
 		{ key: 'teleop', label: 'Teleop' },
-		{ key: 'tips', label: 'Tips', optional: true },
-		{ key: 'matches', label: 'Matches', optional: true }
+		{ key: 'tips', label: 'Tips' },
+		{ key: 'matches', label: 'Matches' }
 	];
 
 	const followed = $derived(new Set(follows.teams));
 	const showEvents = $derived(rows.some((row) => row.events !== null));
 	const sortKey = $derived(filters?.sort ?? 'opr');
 	const sort = $derived<SortState>({ key: sortKey, dir: 'desc' });
-	const extra = $derived(STATS.some((stat) => stat.optional && stat.key === sortKey));
+	const phoneStats = $derived(
+		new Set<LeaderboardSort>(['opr', sortKey === 'opr' ? 'auto' : sortKey])
+	);
 	const places = $derived(new Map(rows.map((row, index) => [row.team, start + index + 1])));
 
 	$effect(() => syncFollows());
@@ -63,7 +65,7 @@
 				numeric: true,
 				sort: filters ? (row) => row[stat.key] : undefined,
 				text: (row) => value(row, stat.key),
-				hide: stat.optional || (extra && stat.key === 'teleop') ? 'phone' : undefined
+				hide: phoneStats.has(stat.key) ? undefined : 'phone'
 			});
 		}
 		if (showEvents) {
