@@ -1,4 +1,4 @@
-import { matchTitle, parseMatchDescription } from '#lib/format/match.ts';
+import { bracketSizes, matchTitle, parseMatchDescription } from '#lib/format/match.ts';
 import type { AllianceColor, Match } from '#lib/types.ts';
 import type { MatchCard } from '#lib/ui/MatchCards.svelte';
 
@@ -26,12 +26,16 @@ export function isFinalsOnly(match: Match): boolean {
 	return match.level === 'playoff' && match.label.startsWith('F');
 }
 
-export function titleOf(match: Match): string {
+export function titleOf(match: Match, matches: readonly Match[] = []): string {
 	if (match.level === 'qual') return `Qualification ${match.number}`;
 	if (isFinalsOnly(match)) return `Finals match ${match.number}`;
 	const parsed = parseMatchDescription(match.description);
 	if (parsed && parsed.level === 'playoff') {
-		return matchTitle({ ...parsed, game: match.number > 1 ? match.number : undefined });
+		const playoffs = [match, ...matches].filter((entry) => entry.level === 'playoff');
+		return matchTitle(
+			{ ...parsed, game: match.number > 1 ? match.number : undefined },
+			bracketSizes(playoffs.map((entry) => entry.description))
+		);
 	}
 	return match.description || match.label;
 }

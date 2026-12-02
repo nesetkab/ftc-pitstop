@@ -15,7 +15,7 @@
 	const bundle = $derived(withBreakdowns(data.bundle, data.breakdowns));
 	const match = $derived(bundle.matches.find((entry) => entry.key === data.key) ?? null);
 	const event = $derived(bundle.event);
-	const title = $derived(match ? titleOf(match) : 'Match');
+	const title = $derived(match ? titleOf(match, bundle.matches) : 'Match');
 	const path = $derived(`/events/${event.code}/matches/${data.key}`);
 	const crumbs = $derived(
 		breadcrumbs(page.url.origin, [

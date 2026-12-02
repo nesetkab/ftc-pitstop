@@ -133,26 +133,26 @@ describe('accuracy page', () => {
 			Number(reference.getAttribute(name))
 		);
 		expect(x2 - x1).toBe(y1 - y2);
-		expect(x2 - x1).toBe(300);
+		expect(x2 - x1).toBe(100);
 
 		const circles = [...chart.querySelectorAll('circle')];
 		expect(circles).toHaveLength(20);
 		const first = circles[0];
-		expect(Number(first.getAttribute('cx'))).toBeCloseTo(x1 + 0.0549 * 300, 1);
-		expect(Number(first.getAttribute('cy'))).toBeCloseTo(y1 - 0.053 * 300, 1);
+		expect(Number(first.getAttribute('cx'))).toBeCloseTo(x1 + 0.0549 * 100, 1);
+		expect(Number(first.getAttribute('cy'))).toBeCloseTo(y1 - 0.053 * 100, 1);
 		const last = circles[9];
-		expect(Number(last.getAttribute('cx'))).toBeCloseTo(x1 + 0.9463 * 300, 1);
-		expect(Number(last.getAttribute('cy'))).toBeCloseTo(y1 - 0.9533 * 300, 1);
+		expect(Number(last.getAttribute('cx'))).toBeCloseTo(x1 + 0.9463 * 100, 1);
+		expect(Number(last.getAttribute('cy'))).toBeCloseTo(y1 - 0.9533 * 100, 1);
 	});
 
 	it('labels both axes and lists the two groups of seasons', () => {
 		show();
 		const calibration = section('Win chance calibration');
 		expect(
-			within(calibration).getByText('Predicted chance that red wins', { selector: 'text' })
+			within(calibration).getByText('Predicted chance that red wins', { selector: '.axis' })
 		).toBeInTheDocument();
 		expect(
-			within(calibration).getByText('Share of matches red won', { selector: 'text' })
+			within(calibration).getByText('Share of matches red won', { selector: '.axis' })
 		).toBeInTheDocument();
 		const legend = [...calibration.querySelectorAll('.legend li')].map((item) =>
 			item.textContent?.trim()
