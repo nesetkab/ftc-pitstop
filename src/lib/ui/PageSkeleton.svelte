@@ -181,6 +181,10 @@
 		min-height: 60vh;
 	}
 
+	.skel.tab {
+		min-height: 100vh;
+	}
+
 	.header,
 	.lines,
 	.stat {
