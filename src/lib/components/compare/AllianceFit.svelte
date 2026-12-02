@@ -136,9 +136,15 @@
 					<tr>
 						<th class="l pin" scope="col">Part</th>
 						{#each fit.alliances as alliance (pairName(alliance))}
-							<th scope="col">{pairName(alliance)}</th>
+							<th scope="col" class="pair-col">
+								{#each alliance.teams as team, index (team)}
+									{#if index > 0}<span class="join"> + </span>{/if}<span class="member"
+										>{team}</span
+									>
+								{/each}
+							</th>
 						{/each}
-						<th scope="col">Average pair</th>
+						<th scope="col" class="opt">Average pair</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -147,7 +153,7 @@
 						{#each fit.alliances as alliance (pairName(alliance))}
 							<td class="score">{fixed(alliance.score)}</td>
 						{/each}
-						<td class="dim">{fixed(averageScore)}</td>
+						<td class="dim opt">{fixed(averageScore)}</td>
 					</tr>
 					{#each ROWS as row (row.part)}
 						<tr class:nested={row.nested}>
@@ -161,7 +167,7 @@
 									{/if}
 								</td>
 							{/each}
-							<td class="dim">{fixed(averagePair(row.part))}</td>
+							<td class="dim opt">{fixed(averagePair(row.part))}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -289,6 +295,23 @@
 
 		tr.nested th.part {
 			padding-left: 12px;
+		}
+
+		.pair-col .member {
+			display: block;
+		}
+
+		.pair-col .join {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
+		.sub {
+			white-space: normal;
 		}
 	}
 </style>
