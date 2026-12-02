@@ -14,7 +14,7 @@
 		type StrengthBy,
 		type StrengthWhen
 	} from '#lib/components/event/strength.ts';
-	import StrengthMeter from '#lib/components/region/StrengthMeter.svelte';
+	import StrengthMeter from '#lib/ui/StrengthMeter.svelte';
 	import { fixed, integer } from '#lib/format/number.ts';
 	import { shortRange } from '#lib/format/time.ts';
 	import { SEASON_NAME, siteTitle } from '#lib/seo.ts';

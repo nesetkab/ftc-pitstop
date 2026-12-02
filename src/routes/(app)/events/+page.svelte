@@ -16,7 +16,7 @@
 		type ListedEvent
 	} from '#lib/components/event/event-list.ts';
 	import { seasonEvents } from '#lib/components/event/season-events.ts';
-	import StrengthMeter from '#lib/components/region/StrengthMeter.svelte';
+	import StrengthMeter from '#lib/ui/StrengthMeter.svelte';
 	import { integer } from '#lib/format/number.ts';
 	import { shortRange } from '#lib/format/time.ts';
 	import Button from '#lib/ui/Button.svelte';
