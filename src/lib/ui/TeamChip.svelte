@@ -22,8 +22,8 @@
 <style>
 	.team-chip {
 		display: inline-block;
-		min-width: calc(var(--team-digits) + 8px);
-		padding: 1px 4px;
+		min-width: calc(var(--team-digits) + 6px);
+		padding: 1px 6px 1px 0;
 		border-radius: var(--radius-chip);
 		color: var(--text);
 		font-weight: 600;
@@ -43,6 +43,9 @@
 	}
 
 	.me {
+		min-width: calc(var(--team-digits) + 10px);
+		margin-left: -4px;
+		padding-left: 4px;
 		box-shadow: inset 0 0 0 1.5px var(--accent);
 	}
 

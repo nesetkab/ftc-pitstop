@@ -18,7 +18,7 @@
 <style>
 	.lede {
 		max-width: 44em;
-		font-size: 18px;
+		font-size: var(--fs-lg);
 		line-height: 1.45;
 		text-wrap: pretty;
 	}

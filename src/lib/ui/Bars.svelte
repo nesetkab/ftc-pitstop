@@ -42,7 +42,7 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-		font-size: 13px;
+		font-size: var(--fs-sm);
 	}
 
 	li {

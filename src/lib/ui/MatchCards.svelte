@@ -366,7 +366,7 @@
 		align-items: center;
 		justify-content: flex-end;
 		padding: 7px 10px;
-		font-size: 13.5px;
+		font-size: var(--fs-body);
 		white-space: nowrap;
 	}
 

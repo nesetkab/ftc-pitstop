@@ -43,7 +43,7 @@
 	}
 
 	.body {
-		font-size: 14px;
+		font-size: var(--fs-body);
 		color: var(--text-2);
 	}
 </style>

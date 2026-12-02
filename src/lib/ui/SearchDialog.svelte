@@ -475,7 +475,7 @@
 		align-items: baseline;
 		justify-content: space-between;
 		padding: 6px 10px 4px;
-		font-size: 12.5px;
+		font-size: var(--fs-sm);
 		font-weight: 500;
 		color: var(--text-3);
 	}

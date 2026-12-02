@@ -37,9 +37,10 @@
 	const active = $derived(pathOf(current ?? page.url.pathname));
 
 	const EDGE = 32;
+	const END = 48;
 
 	function reveal(view: HTMLElement, tab: HTMLElement) {
-		const room = view.clientWidth - EDGE;
+		const room = view.clientWidth - END;
 		const need = tab.offsetLeft + tab.offsetWidth - room;
 		if (need <= 0) {
 			view.scrollLeft = 0;
@@ -104,7 +105,7 @@
 
 <style>
 	.tab-row {
-		--fade: 64px;
+		--fade: 44px;
 		--fade-start: 32px;
 		position: relative;
 		border-bottom: 1px solid var(--line);
@@ -116,7 +117,7 @@
 		gap: 24px;
 		margin: -2px -2px 0;
 		padding: 2px 2px 0;
-		font-size: 14px;
+		font-size: var(--fs-body);
 		color: var(--text-2);
 		overflow-x: auto;
 		scrollbar-width: none;
@@ -128,12 +129,12 @@
 
 	.tabs {
 		--fade-s: 0px;
-		--fade-e: 0px;
+		padding-right: var(--fade);
 		mask-image: linear-gradient(
 			to right,
 			transparent,
 			#000 var(--fade-s),
-			#000 calc(100% - var(--fade-e)),
+			#000 calc(100% - var(--fade)),
 			transparent
 		);
 	}
@@ -142,44 +143,27 @@
 		--fade-s: var(--fade-start);
 	}
 
-	.more-end .tabs {
-		--fade-e: var(--fade);
-	}
-
-	@supports (animation-timeline: scroll()) {
-		.tabs {
-			animation: edge-fade linear both;
-			animation-timeline: scroll(self inline);
+	@media (prefers-reduced-motion: no-preference) {
+		@supports (animation-timeline: scroll()) {
+			.tabs {
+				animation: start-fade linear both;
+				animation-timeline: scroll(self inline);
+			}
 		}
 	}
 
-	@keyframes edge-fade {
+	@keyframes start-fade {
 		0% {
 			--fade-s: 0px;
-			--fade-e: var(--fade);
 		}
 
-		8% {
-			--fade-s: var(--fade-start);
-		}
-
-		92% {
-			--fade-e: var(--fade);
-		}
-
+		10%,
 		100% {
 			--fade-s: var(--fade-start);
-			--fade-e: 0px;
 		}
 	}
 
 	@property --fade-s {
-		syntax: '<length>';
-		inherits: false;
-		initial-value: 0px;
-	}
-
-	@property --fade-e {
 		syntax: '<length>';
 		inherits: false;
 		initial-value: 0px;
