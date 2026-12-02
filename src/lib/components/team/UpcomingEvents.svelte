@@ -29,6 +29,7 @@
 				<td class="l wrap">
 					<a href="/events/{row.code}"><Brand text={row.name} /></a>
 					{#if row.live}<span class="live">Now</span>{/if}
+					<span class="when">{shortRange(row.start, row.end)}</span>
 				</td>
 				<td class="l opt">{shortRange(row.start, row.end)}</td>
 				<td class="opt">{row.registered === null ? MISSING : integer(row.registered)}</td>
@@ -50,6 +51,10 @@
 		color: var(--text-2);
 	}
 
+	.when {
+		display: none;
+	}
+
 	.report {
 		color: var(--text-2);
 		text-decoration: underline;
@@ -60,5 +65,13 @@
 	.report:hover {
 		color: var(--text);
 		text-decoration-color: currentColor;
+	}
+
+	@media (max-width: 600px) {
+		.when {
+			display: block;
+			font-size: 13px;
+			color: var(--text-2);
+		}
 	}
 </style>
