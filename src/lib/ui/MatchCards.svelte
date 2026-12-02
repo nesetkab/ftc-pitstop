@@ -319,15 +319,9 @@
 		text-decoration: none;
 	}
 
-	.team.me {
-		margin: -3px -6px;
-		padding: 3px 6px;
-		border-radius: var(--radius-chip);
-		box-shadow: inset 0 0 0 2px var(--accent);
-	}
-
 	.me .num {
 		color: var(--accent);
+		font-weight: 700;
 	}
 
 	.caption {
