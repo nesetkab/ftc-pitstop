@@ -694,6 +694,7 @@
 
 	.frame {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 22px;
 		padding: 24px;
 		border: 1px solid var(--line);
