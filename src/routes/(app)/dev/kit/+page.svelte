@@ -26,10 +26,12 @@
 	import LineChart from '#lib/ui/LineChart.svelte';
 	import Logo from '#lib/ui/Logo.svelte';
 	import MatchList from '#lib/ui/MatchList.svelte';
+	import Menu from '#lib/ui/Menu.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import PredictionCard from '#lib/ui/PredictionCard.svelte';
 	import ProbCell from '#lib/ui/ProbCell.svelte';
 	import SearchDialog from '#lib/ui/SearchDialog.svelte';
+	import Segmented from '#lib/ui/Segmented.svelte';
 	import StaleNotice from '#lib/ui/StaleNotice.svelte';
 	import Table from '#lib/ui/Table.svelte';
 	import Tabs from '#lib/ui/Tabs.svelte';
@@ -58,6 +60,7 @@
 	} from './sample.ts';
 
 	const loadedAt = Date.now();
+	let view = $state<'matches' | 'points'>('matches');
 	const fresh = new Date(loadedAt - 12_000);
 	const old = new Date(loadedAt - 14 * 60_000);
 	const queueAt = new Date('2026-11-14T20:46:00Z');
@@ -76,7 +79,9 @@
 		'red',
 		'red-wash',
 		'blue',
-		'blue-wash'
+		'blue-wash',
+		'red-tint',
+		'blue-tint'
 	];
 
 	const examples: [string, string][] = [
@@ -171,6 +176,26 @@
 			<Button variant="secondary">Follow</Button>
 			<Button href="/dev/kit">Link button</Button>
 			<Button disabled>Disabled</Button>
+		</div>
+		<div class="row">
+			<Segmented
+				label="View"
+				options={[
+					{ value: 'matches', label: 'Matches' },
+					{ value: 'points', label: 'Points' }
+				]}
+				value={view}
+				onselect={(next) => (view = next)}
+			/>
+			<Menu label="Columns">
+				{#snippet children()}
+					<p class="menu-note">Pick the columns to show.</p>
+				{/snippet}
+			</Menu>
+			<select aria-label="Team">
+				<option>All teams</option>
+				<option>14624</option>
+			</select>
 		</div>
 		<div class="row">
 			<AllianceChip alliance="red" />
@@ -594,6 +619,7 @@
 <style>
 	.kit {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: 56px;
 	}
 
@@ -648,6 +674,11 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 28px;
+	}
+
+	.menu-note {
+		padding: 6px 14px;
+		font-size: 14px;
 	}
 
 	.row {
