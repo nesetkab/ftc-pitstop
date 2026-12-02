@@ -40,9 +40,7 @@
 		{#each visible as row (row.team)}
 			<tr>
 				<td class="l team">
-					<div class="team-name">
-						<TeamCell number={row.team} name={row.name} href="/teams/{row.team}" />
-					</div>
+					<TeamCell number={row.team} name={row.name} href="/teams/{row.team}" />
 				</td>
 				<td>{row.matches}</td>
 				<td>{record(row.wins, row.losses, row.ties)}</td>
@@ -79,10 +77,12 @@
 {/if}
 
 <style>
-	.team-name {
-		max-width: 260px;
+	.team :global(.name) {
+		display: inline-block;
 		overflow: hidden;
+		max-width: 16em;
 		text-overflow: ellipsis;
+		vertical-align: bottom;
 	}
 
 	small {
@@ -127,8 +127,8 @@
 	}
 
 	@media (max-width: 600px) {
-		.team-name {
-			max-width: 38vw;
+		.team :global(.name) {
+			max-width: min(8em, 24vw);
 		}
 
 		small {

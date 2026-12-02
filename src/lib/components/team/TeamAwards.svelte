@@ -9,15 +9,12 @@
 
 	let { rows }: Props = $props();
 
-	const events = $derived.by(() => {
-		const byCode = new Map<string, { code: string; event: string; names: string[] }>();
-		for (const row of rows) {
-			const entry = byCode.get(row.code) ?? { code: row.code, event: row.event, names: [] };
-			entry.names.push(row.name);
-			byCode.set(row.code, entry);
-		}
-		return [...byCode.values()];
-	});
+	const events = $derived(
+		[...new Set(rows.map((row) => row.code))].map((code) => {
+			const group = rows.filter((row) => row.code === code);
+			return { code, event: group[0].event, names: group.map((row) => row.name) };
+		})
+	);
 </script>
 
 <Table class="awards">
@@ -30,7 +27,8 @@
 	<tbody>
 		{#each events as entry (entry.code)}
 			<tr>
-				<td class="l wrap event"><a href="/events/{entry.code}"><Brand text={entry.event} /></a></td>
+				<td class="l wrap event"><a href="/events/{entry.code}"><Brand text={entry.event} /></a></td
+				>
 				<td class="l wrap">
 					{#each entry.names as name, index (index)}
 						<span class="name"><Brand text={name} /></span>

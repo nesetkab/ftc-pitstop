@@ -107,6 +107,7 @@
 	.event {
 		height: 35.71cqw;
 		font-size: 8.5cqw;
+		font-weight: 500;
 		line-height: 1.3;
 	}
 
