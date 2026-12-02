@@ -41,6 +41,7 @@ table.t th.group {
 }
 
 table.t td {
+	position: relative;
 	padding: var(--row-pad) 10px;
 	border-bottom: 1px solid var(--line);
 	text-align: right;
@@ -167,17 +168,13 @@ table.t.sticky thead {
 	}
 
 	table.t .team-cell .name {
-		display: -webkit-inline-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
-		line-clamp: 2;
-		min-width: min-content;
+		display: inline-block;
 		max-width: min(9em, 28vw);
 		overflow: hidden;
-		overflow-wrap: break-word;
+		text-overflow: ellipsis;
 		font-size: 0.9em;
 		line-height: 1.25;
-		white-space: normal;
+		white-space: nowrap;
 		vertical-align: middle;
 	}
 }
