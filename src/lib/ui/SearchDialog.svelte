@@ -232,6 +232,7 @@
 	function onClose() {
 		open = false;
 		if (restoreFocus) opener?.focus();
+		else query = '';
 		opener = null;
 		restoreFocus = true;
 	}

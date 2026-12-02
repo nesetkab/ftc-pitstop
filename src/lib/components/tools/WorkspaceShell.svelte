@@ -91,11 +91,13 @@
 {#if workspace.status === 'loading'}
 	<SkeletonRows label="Loading the workspace." header />
 {:else if workspace.status === 'missing'}
+	<PageHeader title="Team workspace" />
 	<EmptyState title="No workspace uses the code {formatCode(code)}." />
 	<div>
 		<Button href="/w">Team workspaces</Button>
 	</div>
 {:else if workspace.status === 'error'}
+	<PageHeader title="Team workspace" />
 	<EmptyState title="The workspace couldn't be loaded." />
 	<div>
 		<Button icon="refresh" onclick={open}>Try again</Button>

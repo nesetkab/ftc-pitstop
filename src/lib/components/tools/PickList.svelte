@@ -800,6 +800,11 @@
 		gap: 6px;
 	}
 
+	.more > .ctl-row {
+		padding-top: 10px;
+		border-top: 1px solid var(--line);
+	}
+
 	.gone .team b,
 	.gone .name,
 	.gone .note-text,

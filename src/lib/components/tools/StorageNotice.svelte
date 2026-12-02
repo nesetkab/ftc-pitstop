@@ -13,7 +13,7 @@
 </script>
 
 {#if kind === 'shared'}
-	<b>Shared with your team.</b> Anyone with the join code can see and edit it.
+	<b>Shared with your team.</b> Anyone with the code can edit.
 {:else if kind === 'memory'}
 	<b>Not saved.</b> This browser blocks storage, so changes are lost when you close the page.
 {:else}

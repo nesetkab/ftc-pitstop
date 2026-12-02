@@ -173,6 +173,23 @@ describe('SearchDialog', () => {
 		expect(screen.getByText('Recent')).toBeInTheDocument();
 	});
 
+	it('starts empty again after a pick so recent results show', async () => {
+		setup();
+		const input = await openAndType('ca');
+		await fireEvent.keyDown(input, { key: 'Enter' });
+		await fireEvent.keyDown(document.body, { key: '/' });
+		expect(screen.getByRole('combobox')).toHaveValue('');
+		expect(await screen.findByText('Recent')).toBeInTheDocument();
+	});
+
+	it('keeps the query after closing with Escape', async () => {
+		setup();
+		const input = await openAndType('ca');
+		await fireEvent.keyDown(input, { key: 'Escape' });
+		await fireEvent.keyDown(document.body, { key: '/' });
+		expect(screen.getByRole('combobox')).toHaveValue('ca');
+	});
+
 	it('clears recent results', async () => {
 		localStorage.setItem(
 			RECENT_KEY,
