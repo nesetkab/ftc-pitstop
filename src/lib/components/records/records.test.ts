@@ -270,7 +270,7 @@ describe('recordSummary', () => {
 		).toEqual(['Last 7 days', 'Arizona', 'Qualifier', 'Playoffs only', 'Team 724', 'By auto']);
 	});
 
-	it('names custom filters and a low to high sort', () => {
+	it('leaves score conditions to their own chips and names a low to high sort', () => {
 		expect(
 			recordSummary(
 				parseRecordFilters(
@@ -278,7 +278,7 @@ describe('recordSummary', () => {
 				),
 				options
 			)
-		).toEqual(['Any of Hive ≥ 100, Auto > Teleop', 'By total, low to high']);
+		).toEqual(['By total, low to high']);
 	});
 });
 

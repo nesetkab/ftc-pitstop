@@ -54,12 +54,21 @@
 	path="/leaderboards"
 />
 
-<PageHeader title="Leaderboards" meta="aOPR is the points a team adds to its alliance's score.">
-	{#snippet status()}
-		<StaleNotice updated={data.updated} staleAfter={86400} prefix="Updated" />.
-		<a href="/about">How the numbers work</a>
-	{/snippet}
-</PageHeader>
+<div class="top">
+	<PageHeader title="Leaderboards" meta="aOPR is the points a team adds to its alliance's score.">
+		{#snippet status()}
+			<StaleNotice updated={data.updated} staleAfter={86400} prefix="Updated" />.
+			<a href="/about">How the numbers work</a>
+		{/snippet}
+	</PageHeader>
+
+	{#if data.spread}
+		<figure class="spread">
+			<figcaption>Teams by aOPR</figcaption>
+			<OprSpread spread={data.spread} {marks} />
+		</figure>
+	{/if}
+</div>
 
 <LeaderboardFilters
 	filters={data.filters}
@@ -89,13 +98,6 @@
 			</span>
 		{/if}
 	</p>
-{/if}
-
-{#if data.spread}
-	<figure class="spread">
-		<figcaption>Teams by aOPR</figcaption>
-		<OprSpread spread={data.spread} {marks} />
-	</figure>
 {/if}
 
 <LeaderboardTable rows={data.rows} start={data.start} filters={data.filters} />
@@ -137,9 +139,16 @@
 		white-space: nowrap;
 	}
 
+	.top {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+		gap: 20px var(--space-columns);
+		align-items: end;
+	}
+
 	.spread {
 		display: grid;
-		gap: 4px;
+		gap: 6px;
 		margin: 0;
 		min-width: 0;
 	}
@@ -153,7 +162,17 @@
 		font-size: 14px;
 	}
 
+	@media (max-width: 900px) {
+		.top {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
 	@media (max-width: 600px) {
+		.spread {
+			display: none;
+		}
+
 		.count {
 			flex-direction: column;
 			gap: 6px;

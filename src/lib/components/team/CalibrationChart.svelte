@@ -13,6 +13,7 @@
 		xTitle?: string;
 		yTitle?: string;
 		table?: boolean;
+		size?: number;
 	}
 
 	let {
@@ -20,17 +21,18 @@
 		label,
 		xTitle = 'Predicted chance of winning',
 		yTitle = 'Share of matches won',
-		table = true
+		table = true,
+		size = 300
 	}: Props = $props();
 
-	const side = 300;
 	const margin = { top: 12, right: 24, bottom: 44, left: 62 };
-	const width = margin.left + side + margin.right;
-	const height = margin.top + side + margin.bottom;
+	const side = $derived(size);
+	const width = $derived(margin.left + side + margin.right);
+	const height = $derived(margin.top + side + margin.bottom);
 	const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1];
 
-	const x = (value: number) => margin.left + value * side;
-	const y = (value: number) => margin.top + (1 - value) * side;
+	const x = $derived((value: number) => margin.left + value * side);
+	const y = $derived((value: number) => margin.top + (1 - value) * side);
 	const percent = (value: number) => `${Math.round(value * 100)}%`;
 
 	const biggest = $derived(

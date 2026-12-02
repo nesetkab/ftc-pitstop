@@ -289,9 +289,6 @@ export function recordSummary(
 		optionLabel(options.types, filters.type),
 		filters.level ? LEVEL_LABELS[filters.level] : '',
 		filters.team ? `Team ${filters.team}` : '',
-		filters.where.length === 0
-			? ''
-			: `${filters.match === 'any' ? 'Any of ' : ''}${filters.where.map(conditionText).join(', ')}`,
 		part && (part.key !== 'total' || filters.dir === 'asc')
 			? `By ${part.label.toLowerCase()}${filters.dir === 'asc' ? ', low to high' : ''}`
 			: ''

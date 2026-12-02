@@ -53,7 +53,7 @@
 
 <style>
 	th.team {
-		min-width: 120px;
+		min-width: 88px;
 		vertical-align: bottom;
 	}
 
@@ -66,7 +66,7 @@
 
 	.name {
 		display: block;
-		max-width: 180px;
+		max-width: 160px;
 		margin-left: auto;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -95,6 +95,7 @@
 	}
 
 	td {
+		position: relative;
 		color: var(--text-2);
 	}
 

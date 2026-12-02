@@ -64,14 +64,7 @@
 	.label {
 		font-size: 12.5px;
 		font-weight: 500;
-	}
-
-	.label.red {
-		color: var(--red);
-	}
-
-	.label.blue {
-		color: var(--blue);
+		color: var(--text-2);
 	}
 
 	.row {

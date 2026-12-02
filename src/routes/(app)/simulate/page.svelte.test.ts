@@ -119,7 +119,7 @@ describe('simulate page', () => {
 		const parts = screen.getByRole('table', { name: 'Predicted points by part for each alliance' });
 		const autoRow = within(parts).getByRole('row', { name: /Auto/ });
 		expect(within(autoRow).getByText('Red +16.0')).toBeInTheDocument();
-		expect(within(autoRow).getByText('724 79%')).toBeInTheDocument();
+		expect(within(autoRow).getByText('79% from 724')).toBeInTheDocument();
 		expect(screen.getByText(/Auto is the biggest gap/)).toBeInTheDocument();
 		expect(screen.getByText('Expected RP')).toBeInTheDocument();
 		expect(screen.getByText(/No matches yet this season for 4133/)).toBeInTheDocument();

@@ -158,7 +158,6 @@
 		<svg
 			viewBox="0 0 {width} {height}"
 			width="100%"
-			{height}
 			aria-hidden="true"
 			onpointermove={track}
 			onpointerleave={() => (active = null)}
@@ -333,6 +332,7 @@
 
 	svg {
 		display: block;
+		height: auto;
 		overflow: visible;
 		touch-action: pan-y;
 	}

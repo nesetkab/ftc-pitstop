@@ -185,7 +185,7 @@ describe('compare page', () => {
 			name: 'Points by part for each pair, against an average pair'
 		});
 		const autoRow = within(parts).getByRole('row', { name: /Auto/ });
-		expect(within(autoRow).getByText('100 83%')).toBeInTheDocument();
+		expect(within(autoRow).getByText('83% from 100')).toBeInTheDocument();
 		expect(within(autoRow).getByText('16.0')).toBeInTheDocument();
 		expect(screen.getByText('100 brings 83% of the combined auto points.')).toBeInTheDocument();
 	});
