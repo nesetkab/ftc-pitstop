@@ -1,11 +1,11 @@
 <script lang="ts">
 	import Brand from '#lib/ui/Brand.svelte';
-	import type { Feeder } from '#lib/components/advancement/advancement.ts';
+	import type { AdvancedTeam, Feeder } from '#lib/components/advancement/advancement.ts';
 	import { watchFollows } from '#lib/components/follow/follow.svelte.ts';
 	import { typeLabel, typeNoun } from '#lib/components/event/event-meta.ts';
 	import { integer } from '#lib/format/number.ts';
 	import { regionName } from '#lib/format/places.ts';
-	import { dateRange, shortRange } from '#lib/format/time.ts';
+	import { dateRange, shortDate, shortRange } from '#lib/format/time.ts';
 	import { siteTitle } from '#lib/seo.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -43,6 +43,27 @@
 			.join(' ');
 	});
 	const tracked = $derived(new Set(data.tracked));
+	const groups = $derived.by(() => {
+		const byEvent = new Map<
+			string,
+			{ event: string; name: string; date: string; teams: AdvancedTeam[] }
+		>();
+		for (const team of champ.teams) {
+			const group = byEvent.get(team.event) ?? {
+				event: team.event,
+				name: team.eventName,
+				date: team.date,
+				teams: []
+			};
+			group.teams.push(team);
+			byEvent.set(team.event, group);
+		}
+		return [...byEvent.values()];
+	});
+
+	function why(team: AdvancedTeam): string {
+		return team.reasons.length > 0 ? team.reasons.join(', ') : 'Advancement points';
+	}
 
 	function feederHref(event: Feeder): string {
 		return tracked.has(event.code) ? `/advancement/${event.code}` : `/events/${event.code}`;
@@ -109,31 +130,33 @@
 		<EmptyState title="No teams have advanced yet." />
 	{:else}
 		<div class="table-wrap">
-			<table class="t">
+			<table class="t advanced">
 				<caption class="visually-hidden">Teams advanced to {champ.name}</caption>
 				<thead>
 					<tr>
 						<th class="l" scope="col">Team</th>
-						<th class="l from" scope="col">From</th>
-						<th class="l" scope="col">Why</th>
+						<th class="l why" scope="col">Why</th>
 					</tr>
 				</thead>
-				<tbody>
-					{#each champ.teams as team (team.team)}
-						<tr class={{ me: followed.has(team.team) }}>
-							<td class="l team">
-								<TeamCell number={team.team} name={team.name} href="/teams/{team.team}" />
-								<a class="sub" href="/events/{team.event}"><Brand text={team.eventName} /></a>
-							</td>
-							<td class="l from">
-								<a href="/events/{team.event}"><Brand text={team.eventName} /></a>
-							</td>
-							<td class="l why">
-								{team.reasons.length > 0 ? team.reasons.join(', ') : 'Advancement points'}
-							</td>
+				{#each groups as group (group.event)}
+					<tbody>
+						<tr class="group">
+							<th class="l" colspan="2" scope="rowgroup">
+								<a href="/events/{group.event}"><Brand text={group.name} /></a>
+								<span class="muted">{shortDate(group.date)}</span>
+							</th>
 						</tr>
-					{/each}
-				</tbody>
+						{#each group.teams as team (team.team)}
+							<tr class={{ me: followed.has(team.team) }}>
+								<td class="l team">
+									<TeamCell number={team.team} name={team.name} href="/teams/{team.team}" />
+									<span class="sub">{why(team)}</span>
+								</td>
+								<td class="l why">{why(team)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				{/each}
 			</table>
 		</div>
 	{/if}
@@ -252,6 +275,28 @@
 		color: var(--text-2);
 	}
 
+	.advanced td.team {
+		width: 50%;
+	}
+
+	.group th {
+		padding-top: 20px;
+		font-size: 13px;
+		font-weight: 600;
+		color: var(--text);
+		text-align: left;
+		white-space: normal;
+	}
+
+	tbody:first-of-type .group th {
+		padding-top: 12px;
+	}
+
+	.group .muted {
+		margin-left: 6px;
+		font-weight: 400;
+	}
+
 	.why,
 	.event {
 		white-space: normal;
@@ -281,7 +326,7 @@
 	}
 
 	@media (max-width: 760px) {
-		.from,
+		.why,
 		.kind {
 			display: none;
 		}

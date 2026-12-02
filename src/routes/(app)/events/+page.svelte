@@ -16,7 +16,8 @@
 		type ListedEvent
 	} from '#lib/components/event/event-list.ts';
 	import { seasonEvents } from '#lib/components/event/season-events.ts';
-	import { fixed, integer } from '#lib/format/number.ts';
+	import StrengthMeter from '#lib/components/region/StrengthMeter.svelte';
+	import { integer } from '#lib/format/number.ts';
 	import { shortRange } from '#lib/format/time.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
@@ -60,6 +61,7 @@
 	const events = $derived(season ?? unpackEvents(data.events));
 	const filters = $derived({ query, region, type, when });
 	const finished = $derived(new Set(data.finished));
+	const strongest = $derived(Math.max(0, ...events.map((event) => event.strength ?? 0)));
 	const shown = $derived(filterEvents(events, filters, now, finished));
 	const groups = $derived(groupByWeek(shown.slice(0, limit), now));
 	const partial = $derived(season === null ? data.window : null);
@@ -273,8 +275,10 @@
 									<span class="today">{statusLabel(event, event.status, now)}</span>
 								{/if}
 							</td>
-							<td class="teams">{event.teams ?? '—'}</td>
-							<td class="opt">{fixed(event.strength)}</td>
+							<td class="teams">
+								{#if event.teams == null}<span class="faint">–</span>{:else}{event.teams}{/if}
+							</td>
+							<td class="opt"><StrengthMeter value={event.strength} max={strongest} /></td>
 						</tr>
 					{/each}
 				</tbody>

@@ -75,7 +75,7 @@
 <PageHeader title={ABOUT_TITLE} />
 
 <div class="about">
-	<nav class="toc" aria-label="On this page">
+	<nav class="toc" id="contents" aria-label="On this page">
 		<p class="toc-title">On this page</p>
 		<ol>
 			{#each ABOUT_SECTIONS as section (section.id)}
@@ -91,6 +91,10 @@
 	</nav>
 
 	<article>
+		<div class="where" aria-hidden="true">
+			<span class="current">{titles.get(current)}</span>
+			<a href="#contents" tabindex="-1">Contents</a>
+		</div>
 		<section id="opr" aria-labelledby="opr-title">
 			{@render heading('opr')}
 			<p>
@@ -384,6 +388,10 @@
 		font-size: 14px;
 	}
 
+	.where {
+		display: none;
+	}
+
 	.toc-title {
 		font-size: 13px;
 		font-weight: 500;
@@ -528,6 +536,39 @@
 			position: static;
 			padding-bottom: 24px;
 			border-bottom: 1px solid var(--line);
+			scroll-margin-top: 16px;
+		}
+
+		.where {
+			position: sticky;
+			top: 0;
+			z-index: 1;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 16px;
+			margin-bottom: -24px;
+			padding: 10px 0;
+			border-bottom: 1px solid var(--line);
+			background: var(--bg);
+			font-size: 14px;
+			line-height: 1.4;
+		}
+
+		.current {
+			overflow: hidden;
+			font-weight: 600;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.where a {
+			flex: none;
+			color: var(--text-2);
+		}
+
+		section {
+			scroll-margin-top: 56px;
 		}
 
 		.toc ol {

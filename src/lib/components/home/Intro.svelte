@@ -51,7 +51,7 @@
 		align-items: flex-start;
 		justify-content: space-between;
 		gap: 16px 40px;
-		padding-bottom: var(--space-section);
+		padding-bottom: 32px;
 		border-bottom: 1px solid var(--line);
 	}
 
