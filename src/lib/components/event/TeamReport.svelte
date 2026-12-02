@@ -6,7 +6,8 @@
 		TeamReport,
 		UpcomingMatch
 	} from '#lib/components/event/report.ts';
-	import { matchHref } from '#lib/components/event/matches.ts';
+	import { hasTeam, matchCard, matchHref, sideOf } from '#lib/components/event/matches.ts';
+	import type { Match } from '#lib/types.ts';
 	import { fixed, integer, MISSING, ordinal, pct, record, time } from '#lib/format/index.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Lede from '#lib/ui/Lede.svelte';
@@ -21,10 +22,21 @@
 		timeZone: string;
 		followed?: ReadonlySet<number>;
 		names?: ReadonlyMap<number, string>;
+		matches?: Match[];
 		compact?: boolean;
 	}
 
-	let { report, code, timeZone, followed = new Set(), names, compact = false }: Props = $props();
+	let {
+		report,
+		code,
+		timeZone,
+		followed = new Set(),
+		names,
+		matches = [],
+		compact = false
+	}: Props = $props();
+
+	const OUTCOME = { win: 'W', loss: 'L', tie: 'T' } as const;
 
 	const NESTED = new Set<ReportPart>(['hive', 'flower', 'garden', 'park']);
 	const TERMS: Record<ReportPart, string> = {
@@ -85,29 +97,55 @@
 		};
 	}
 
+	type Fact = { label: string; value: string; note?: string };
+
 	const facts = $derived.by(() => {
-		const list: string[] = [];
+		const list: Fact[] = [];
 		const { ranking } = report;
 		if (ranking) {
-			const scope = report.league ? ' in the league' : '';
-			const place = `Ranked ${ordinal(ranking.rank)} of ${report.rankedOf}${scope}`;
-			list.push(
-				ranking.played > 0
-					? `${place} with a ${record(ranking.wins, ranking.losses, ranking.ties)} record and an RS of ${fixed(ranking.rs, 2)}.`
-					: `${place}.`
-			);
+			list.push({ label: 'Rank', value: String(ranking.rank), note: `of ${report.rankedOf}` });
+			if (ranking.played > 0) {
+				list.push({ label: 'Record', value: record(ranking.wins, ranking.losses, ranking.ties) });
+				list.push({ label: 'RS', value: fixed(ranking.rs, 2) });
+			}
 		}
 		if (opr) {
-			const word = expected ? 'expected aOPR' : 'aOPR';
-			list.push(`Its ${word} here is ${fixed(opr.value)}, ${ordinal(opr.rank)} of ${opr.of}.`);
+			list.push({
+				label: expected ? 'Expected aOPR' : 'aOPR here',
+				value: fixed(opr.value),
+				note: `${ordinal(opr.rank)} of ${opr.of}`
+			});
 		}
 		if (report.season) {
-			list.push(
-				`Its season aOPR is ${fixed(report.season.opr)}, ${ordinal(report.season.rank)} of ${integer(report.season.of)}.`
-			);
+			list.push({
+				label: 'Season aOPR',
+				value: fixed(report.season.opr),
+				note: `${ordinal(report.season.rank)} of ${integer(report.season.of)}`
+			});
 		}
-		return list.join(' ');
+		return list;
 	});
+
+	const marked = $derived(new Set([report.team, ...followed]));
+	const results = $derived(
+		compact
+			? []
+			: matches
+					.filter((match) => match.result !== null && hasTeam(match, report.team))
+					.map((match) => ({
+						card: matchCard(match, { code, names, followed: marked }),
+						outcome: outcomeOf(match)
+					}))
+	);
+	const outcomes = $derived(new Map(results.map((entry) => [entry.card.key, entry.outcome])));
+
+	function outcomeOf(match: Match): keyof typeof OUTCOME | null {
+		const side = sideOf(match, report.team);
+		if (!side || !match.result) return null;
+		const winner = match.result.winner ?? null;
+		if (winner === null) return 'tie';
+		return winner === side ? 'win' : 'loss';
+	}
 
 	function digits(key: ReportPart): number {
 		return key === 'tips' ? 2 : 1;
@@ -129,8 +167,18 @@
 				<span class="num">{report.team}</span>
 				{#if report.name}<span class="name"><Brand text={report.name} /></span>{/if}
 			</h2>
-			{#if facts}
-				<p class="facts">{facts}</p>
+			{#if facts.length > 0}
+				<dl class="facts">
+					{#each facts as fact (fact.label)}
+						<div>
+							<dt>{fact.label}</dt>
+							<dd>
+								{fact.value}
+								{#if fact.note}<span class="faint">{fact.note}</span>{/if}
+							</dd>
+						</div>
+					{/each}
+				</dl>
 			{/if}
 		</div>
 		{#if !compact}
@@ -316,6 +364,23 @@
 		{/if}
 	</div>
 
+	{#if results.length > 0}
+		<section class="played" aria-labelledby="played-{report.team}">
+			<h3 class="sec-title" id="played-{report.team}">Matches</h3>
+			<MatchCards
+				items={results.map((entry) => entry.card)}
+				label="Matches for {report.team} at this event"
+			>
+				{#snippet extra(item)}
+					{@const outcome = outcomes.get(item.key)}
+					{#if outcome}
+						<span class={['outcome', outcome]}>{OUTCOME[outcome]}</span>
+					{/if}
+				{/snippet}
+			</MatchCards>
+		</section>
+	{/if}
+
 	{#if report.upcoming.length > 0}
 		<section class="upcoming" aria-labelledby="next-{report.team}">
 			<h3 class="sec-title" id="next-{report.team}">Remaining matches</h3>
@@ -368,11 +433,45 @@
 	}
 
 	.facts {
-		max-width: 64em;
-		font-size: 14px;
-		color: var(--text-2);
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 28px;
+		margin: 4px 0 0;
+	}
+
+	.facts div {
+		display: grid;
+		gap: 2px;
+	}
+
+	.facts dt {
+		font-size: 12.5px;
+		color: var(--text-3);
+	}
+
+	.facts dd {
+		font-size: 16px;
+		font-weight: 600;
 		font-variant-numeric: tabular-nums;
-		text-wrap: pretty;
+		white-space: nowrap;
+	}
+
+	.facts .faint {
+		font-size: 13px;
+		font-weight: 400;
+	}
+
+	.outcome {
+		display: inline-block;
+		width: 1.6em;
+		font-weight: 600;
+		text-align: center;
+	}
+
+	.outcome.loss,
+	.outcome.tie {
+		font-weight: 500;
+		color: var(--text-3);
 	}
 
 	.actions {
@@ -478,7 +577,11 @@
 	}
 
 	.compact .facts {
-		font-size: 13px;
+		gap: 4px 20px;
+	}
+
+	.compact .facts dd {
+		font-size: 14px;
 	}
 
 	.compact .takeaways {
@@ -568,8 +671,17 @@
 			font-size: 17px;
 		}
 
-		.facts {
-			font-size: 11px;
+		.facts dd {
+			font-size: 12px;
+		}
+
+		.facts dt,
+		.facts .faint {
+			font-size: 9.5px;
+		}
+
+		.played {
+			display: none;
 		}
 
 		.takeaways {

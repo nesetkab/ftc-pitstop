@@ -18,6 +18,7 @@
 	timeZone={event.timezone}
 	followed={view.followed}
 	{names}
+	matches={data.bundle.matches}
 />
 
 <p class="more">

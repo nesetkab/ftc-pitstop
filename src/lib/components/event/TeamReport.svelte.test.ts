@@ -51,6 +51,29 @@ describe('TeamReport', () => {
 		);
 	});
 
+	it('lists played matches with the result and key numbers up top', () => {
+		const { event, team, report } = liveReport();
+		render(TeamReport, {
+			props: {
+				report,
+				code: event.event.code,
+				timeZone: event.event.timezone,
+				matches: event.matches
+			}
+		});
+		const list = screen.getByRole('list', { name: `Matches for ${team} at this event` });
+		const cards = within(list).getAllByRole('listitem');
+		expect(cards).toHaveLength(report.played.length);
+		const first = report.played[0];
+		expect(within(cards[0]).getByRole('link', { name: first.label })).toHaveAttribute(
+			'href',
+			`/events/${event.event.code}/matches/${first.key}`
+		);
+		expect(cards[0]).toHaveTextContent({ win: 'W', loss: 'L', tie: 'T' }[first.result]);
+		const facts = screen.getByText('Record').closest('dl')!;
+		expect(facts).toHaveTextContent(`Rank ${report.ranking!.rank} of ${report.rankedOf}`);
+	});
+
 	it('prints compactly with a notes area and no page actions', () => {
 		const { event, report } = liveReport();
 		const { container } = render(TeamReport, {
