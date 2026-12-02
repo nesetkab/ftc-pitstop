@@ -82,6 +82,7 @@
 		overflow: hidden;
 		max-width: 16em;
 		text-overflow: ellipsis;
+		white-space: nowrap;
 		vertical-align: bottom;
 	}
 
@@ -127,10 +128,6 @@
 	}
 
 	@media (max-width: 600px) {
-		.team :global(.name) {
-			max-width: min(8em, 24vw);
-		}
-
 		small {
 			display: none;
 		}
