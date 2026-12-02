@@ -259,7 +259,9 @@ describe('match labels', () => {
 		expect(matchTitle(m5, four)).toBe('Lower final');
 		expect(matchTitle(m4, six)).toBe('Upper bracket round 2 match 4');
 		expect(matchTitle(m5, six)).toBe('Lower bracket round 1 match 5');
-		expect(matchTitle({ ...m5, game: 2 }, four)).toBe('Lower final, game 2');
+		expect(
+			matchTitle({ level: 'playoff', series: 5, game: 2, bracket: 'lower', round: 3 }, four)
+		).toBe('Lower final, game 2');
 	});
 });
 

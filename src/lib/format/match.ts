@@ -119,7 +119,10 @@ export function bracketSizes(descriptions: string[]): BracketSize[] {
 	return SIZES.filter((size) => parsed.every((match) => slotOf(match, size) !== null));
 }
 
-function bracketName(match: ParsedMatch, sizes: readonly BracketSize[]): string | null {
+function bracketName(
+	match: ParsedMatch & { level: 'playoff' },
+	sizes: readonly BracketSize[]
+): string | null {
 	const names = new Set(
 		sizes.flatMap((size) => {
 			const slot = slotOf(match, size);
