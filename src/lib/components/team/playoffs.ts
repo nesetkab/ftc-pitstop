@@ -76,17 +76,20 @@ function eliminationSpot(match: Match): string {
 	return `match ${match.label}`;
 }
 
+function finalText(game: Game): string {
+	const verb = game.won === null ? 'tied' : game.won ? 'won' : 'lost';
+	return `${verb} the final ${game.mine}–${game.theirs}`;
+}
+
 function outcome(games: Game[], done: boolean): string | null {
 	if (games.length === 0) return null;
 	const finals = games.filter((game) => isFinal(game.match));
-	if (finals.length === 1) {
-		const [game] = finals;
-		const verb = game.won === null ? 'tied' : game.won ? 'won' : 'lost';
-		return `${verb} the final ${game.mine}–${game.theirs}`;
-	}
+	if (finals.length === 1) return finalText(finals[0]);
 	if (finals.length > 1) {
 		const wins = finals.filter((game) => game.won === true).length;
 		const losses = finals.filter((game) => game.won === false).length;
+		const deciding = finals.findLast((game) => game.won !== null);
+		if (done && wins === losses && deciding) return finalText(deciding);
 		if (!done || wins === losses) return `in the finals, ${wins}–${losses}`;
 		const verb = wins > losses ? 'won' : 'lost';
 		return `${verb} the finals ${Math.max(wins, losses)}–${Math.min(wins, losses)}`;
