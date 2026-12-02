@@ -109,15 +109,20 @@
 
 	@media (max-width: 600px) {
 		th.team {
-			min-width: 76px;
+			min-width: 60px;
+		}
+
+		.wrap th.team,
+		.wrap td {
+			padding-inline: 6px;
 		}
 
 		.name {
-			max-width: 76px;
+			max-width: 60px;
 		}
 
 		th.measure {
-			min-width: 96px;
+			min-width: 84px;
 			white-space: normal;
 		}
 
