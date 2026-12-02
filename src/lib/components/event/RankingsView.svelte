@@ -70,7 +70,7 @@
 		(
 			[
 				{ value: 'standings', label: 'Standings', shown: true },
-				{ value: 'rp', label: 'Ranking points', shown: rp !== null },
+				{ value: 'rp', label: 'RP', shown: rp !== null },
 				{ value: 'schedule', label: 'Schedule strength', shown: strength.length > 0 }
 			] as const
 		)

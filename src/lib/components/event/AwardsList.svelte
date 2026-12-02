@@ -17,7 +17,7 @@
 	const groups = $derived(groupAwards(awards));
 </script>
 
-<Table>
+<Table class="awards">
 	<caption class="visually-hidden">Awards</caption>
 	<thead>
 		<tr>
@@ -58,6 +58,10 @@
 </Table>
 
 <style>
+	:global(.table-wrap.awards) {
+		max-width: 760px;
+	}
+
 	th.award {
 		padding: 9px 10px;
 		border-bottom: 1px solid var(--line);

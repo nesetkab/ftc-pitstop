@@ -14,7 +14,6 @@
 	import MatchCards, { type MatchCard } from '#lib/ui/MatchCards.svelte';
 	import Table from '#lib/ui/Table.svelte';
 	import TeamCell from '#lib/ui/TeamCell.svelte';
-	import TeamChip from '#lib/ui/TeamChip.svelte';
 	import Term from '#lib/ui/Term.svelte';
 	import MatchStakes from './MatchStakes.svelte';
 	import { matchHref, teamHref } from './matches.ts';
@@ -91,6 +90,10 @@
 	};
 
 	const TAG: Record<ResultTag, string> = { upset: 'Upset', close: 'Close', tie: 'Tie' };
+
+	const finishedQuals = $derived(
+		view.phase === 'done' && view.playoffs.length === 0 && view.standings.length > 0
+	);
 
 	const heading = $derived.by(() => {
 		if (view.onField) return 'On the field';
@@ -173,18 +176,15 @@
 	}
 </script>
 
-{#snippet alliance(teams: number[], color: AllianceColor, pending: string | null)}
+{#snippet alliance(teams: number[], pending: string | null)}
 	<span class="chips">
 		{#if teams.length === 0 && pending}
 			<span class="pending">{pending}</span>
 		{:else}
 			{#each teams as team (team)}
-				<TeamChip
-					number={team}
-					alliance={color}
-					me={followed.has(team)}
-					href={teamHref(team, code)}
-				/>
+				<span class={['member', { me: followed.has(team) }]}>
+					<TeamCell number={team} name={names.get(team)} href={teamHref(team, code)} />
+				</span>
 			{/each}
 		{/if}
 	</span>
@@ -205,12 +205,12 @@
 			</thead>
 			<tbody>
 				{#each view.playoffs as entry (entry.seed)}
-					<tr class:dim={entry.out}>
+					<tr class:dim={entry.out} class:me={entry.teams.some((team) => followed.has(team))}>
 						<td class="l">{entry.seed}</td>
 						<td class="l">
 							<span class="chips">
 								{#each entry.teams as team (team)}
-									<TeamChip number={team} me={followed.has(team)} href={teamHref(team, code)} />
+									<TeamCell number={team} href={teamHref(team, code)} />
 								{/each}
 							</span>
 						</td>
@@ -218,6 +218,56 @@
 						<td>
 							{#if entry.won}Won{:else if entry.out}Out{:else}{pct(entry.winEvent)}{/if}
 						</td>
+					</tr>
+				{/each}
+			</tbody>
+		</Table>
+	</section>
+{/snippet}
+
+{#snippet standingsTable()}
+	<section class="block">
+		<h2 class="sec-title">
+			{view.phase === 'quals' && view.rankedAfter
+				? `Top 8 after ${view.rankedAfter}`
+				: 'Top 8 after quals'}
+		</h2>
+		<Table>
+			<caption class="visually-hidden">Top 8 after {view.rankedAfter}</caption>
+			<thead>
+				<tr>
+					<th class="l" scope="col">Rank</th>
+					<th class="l" scope="col">Team</th>
+					<th scope="col"><Term label="RS" /></th>
+					<th class="opt" scope="col">Record</th>
+					{#if view.since}
+						<th scope="col">Since {view.since}</th>
+					{/if}
+				</tr>
+			</thead>
+			<tbody>
+				{#each view.standings as row (row.team)}
+					<tr class:me={followed.has(row.team)}>
+						<td class="l">{row.rank}</td>
+						<td class="team">
+							<TeamCell number={row.team} name={row.name} href={teamHref(row.team, code)} />
+						</td>
+						<td>{fixed(row.rs, 2)}</td>
+						<td class="opt">{row.wins}-{row.losses}-{row.ties}</td>
+						{#if view.since}
+							<td class="move">
+								{#if row.move === 0}
+									<span aria-hidden="true">–</span>
+								{:else if row.move !== null}
+									<span class="moved" aria-hidden="true"
+										><Arrow dir={row.move > 0 ? 'up' : 'down'} />{Math.abs(row.move)}</span
+									>
+								{/if}
+								{#if moveLabel(row.move)}
+									<span class="visually-hidden">{moveLabel(row.move)}</span>
+								{/if}
+							</td>
+						{/if}
 					</tr>
 				{/each}
 			</tbody>
@@ -251,6 +301,9 @@
 					<h2 class="sec-title">Event complete</h2>
 					<p class="muted">All matches are played.</p>
 				</section>
+				{#if finishedQuals}
+					{@render standingsTable()}
+				{/if}
 			{:else if featured}
 				<section class="block" aria-live="polite">
 					<div class="head">
@@ -276,9 +329,9 @@
 					{:else}
 						<dl class="sides">
 							<dt class="red">Red</dt>
-							<dd>{@render alliance(featured.red, 'red', featured.pending.red)}</dd>
+							<dd>{@render alliance(featured.red, featured.pending.red)}</dd>
 							<dt class="blue">Blue</dt>
-							<dd>{@render alliance(featured.blue, 'blue', featured.pending.blue)}</dd>
+							<dd>{@render alliance(featured.blue, featured.pending.blue)}</dd>
 						</dl>
 					{/if}
 				</section>
@@ -347,23 +400,18 @@
 							</thead>
 							<tbody>
 								{#each view.selection.alliances as entry (entry.seed)}
-									<tr class:picking={entry.seed === view.selection.picking}>
+									<tr
+										class:picking={entry.seed === view.selection.picking}
+										class:me={[entry.captain, ...entry.picks].some((team) => followed.has(team))}
+									>
 										<td class="l">{entry.seed}</td>
 										<td class="l">
-											<TeamChip
-												number={entry.captain}
-												me={followed.has(entry.captain)}
-												href={teamHref(entry.captain, code)}
-											/>
+											<TeamCell number={entry.captain} href={teamHref(entry.captain, code)} />
 										</td>
 										<td class="l">
 											<span class="chips">
 												{#each entry.picks as team (team)}
-													<TeamChip
-														number={team}
-														me={followed.has(team)}
-														href={teamHref(team, code)}
-													/>
+													<TeamCell number={team} href={teamHref(team, code)} />
 												{/each}
 												{#if entry.seed === view.selection.picking}
 													<span class="pending">Picking</span>
@@ -393,67 +441,24 @@
 					<MatchCards items={view.results.map(resultCard)} label="Latest results">
 						{#snippet extra(item)}
 							{@const result = view.results.find((entry) => entry.key === item.key)}
-							{#each result?.tags ?? [] as tag (tag)}
-								<span
-									class="tag"
-									title={tag === 'upset' && result
-										? upsetNote(result.chance, result.winner)
-										: undefined}>{TAG[tag]}</span
-								>
-							{/each}
+							{#if result && result.tags.length > 0}
+								<span class="tags">
+									{#each result.tags as tag (tag)}
+										<span
+											class="tag"
+											title={tag === 'upset' ? upsetNote(result.chance, result.winner) : undefined}
+											>{TAG[tag]}</span
+										>
+									{/each}
+								</span>
+							{/if}
 						{/snippet}
 					</MatchCards>
 				{/if}
 			</section>
 
-			{#if view.standings.length > 0}
-				<section class="block">
-					<h2 class="sec-title">
-						{view.phase === 'quals' && view.rankedAfter
-							? `Top 8 after ${view.rankedAfter}`
-							: 'Top 8 after quals'}
-					</h2>
-					<Table>
-						<caption class="visually-hidden">Top 8 after {view.rankedAfter}</caption>
-						<thead>
-							<tr>
-								<th class="l" scope="col">Rank</th>
-								<th class="l" scope="col">Team</th>
-								<th scope="col"><Term label="RS" /></th>
-								<th class="opt" scope="col">Record</th>
-								{#if view.since}
-									<th scope="col">Since {view.since}</th>
-								{/if}
-							</tr>
-						</thead>
-						<tbody>
-							{#each view.standings as row (row.team)}
-								<tr class:me={followed.has(row.team)}>
-									<td class="l">{row.rank}</td>
-									<td class="team">
-										<TeamCell number={row.team} name={row.name} href={teamHref(row.team, code)} />
-									</td>
-									<td>{fixed(row.rs, 2)}</td>
-									<td class="opt">{row.wins}-{row.losses}-{row.ties}</td>
-									{#if view.since}
-										<td class="move">
-											{#if row.move === 0}
-												<span aria-hidden="true">–</span>
-											{:else if row.move !== null}
-												<span class="moved" aria-hidden="true"
-													><Arrow dir={row.move > 0 ? 'up' : 'down'} />{Math.abs(row.move)}</span
-												>
-											{/if}
-											{#if moveLabel(row.move)}
-												<span class="visually-hidden">{moveLabel(row.move)}</span>
-											{/if}
-										</td>
-									{/if}
-								</tr>
-							{/each}
-						</tbody>
-					</Table>
-				</section>
+			{#if view.standings.length > 0 && !finishedQuals}
+				{@render standingsTable()}
 			{/if}
 		</div>
 	</div>
@@ -567,8 +572,12 @@
 	}
 
 	.tag {
-		margin-left: 6px;
 		color: var(--text-2);
+	}
+
+	.tags {
+		display: inline-flex;
+		gap: 6px;
 	}
 
 	.sides {
@@ -590,8 +599,17 @@
 	.chips {
 		display: inline-flex;
 		flex-wrap: wrap;
-		gap: 4px;
+		gap: 4px 14px;
 		align-items: center;
+	}
+
+	.sides .chips {
+		display: grid;
+		gap: 2px;
+	}
+
+	.member.me :global(b) {
+		color: var(--accent);
 	}
 
 	.pending {
@@ -631,13 +649,13 @@
 
 	@media (max-width: 600px) {
 		.chips {
-			flex-direction: column;
-			align-items: flex-start;
+			column-gap: 10px;
 		}
 
-		.tag {
-			display: table;
-			margin: 4px 0 0;
+		.tags {
+			display: grid;
+			gap: 4px;
+			justify-items: start;
 		}
 	}
 </style>
