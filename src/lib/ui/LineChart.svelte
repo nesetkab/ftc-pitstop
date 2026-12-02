@@ -69,7 +69,7 @@
 	const spacing = $derived(
 		points.length > 1 ? (plot.right - plot.left) / (points.length - 1) : Number.POSITIVE_INFINITY
 	);
-	const every = $derived(labelEvery(points.length, spacing));
+	const every = $derived(labelEvery(points.length, spacing, 44));
 	const dividerX = $derived(
 		divider && divider.after >= 0 && divider.after < points.length - 1
 			? (x(divider.after) + x(divider.after + 1)) / 2
@@ -81,6 +81,10 @@
 		if (at < 56) return 'start';
 		if (at > width - 56) return 'end';
 		return 'center';
+	}
+
+	function at(value: number) {
+		return ((value / width) * 100).toFixed(3);
 	}
 
 	function tickLabel(value: number) {
@@ -101,23 +105,16 @@
 		viewBox="0 0 {width} {height}"
 		width="100%"
 		{height}
+		preserveAspectRatio="none"
 		aria-hidden="true"
 		onpointermove={track}
 		onpointerleave={() => (active = null)}
 	>
 		{#each ticks as tick (tick)}
 			<line class="grid" x1={plot.left} x2={plot.right} y1={y(tick)} y2={y(tick)} />
-			<text class="tick" x={plot.left - 8} y={y(tick) + 4} text-anchor="end">{tickLabel(tick)}</text
-			>
 		{/each}
 		{#if divider && dividerX !== null}
 			<line class="divider" x1={dividerX} x2={dividerX} y1={plot.top} y2={plot.bottom} />
-			<text
-				class="divider-label"
-				x={dividerX + (dividerX > width - 80 ? -6 : 6)}
-				y={plot.top - 9}
-				text-anchor={dividerX > width - 80 ? 'end' : 'start'}>{divider.label}</text
-			>
 		{/if}
 		{#if hovered}
 			<line class="cross" x1={hovered.x} x2={hovered.x} y1={plot.top} y2={plot.bottom} />
@@ -125,11 +122,31 @@
 		<path class="line" d={path} pathLength="1" />
 		{#each coords as point, index (index)}
 			<circle class={['point', { active: index === active }]} cx={point.x} cy={point.y} r="3.5" />
-			{#if (points.length - 1 - index) % every === 0}
-				<text class="x-label" x={point.x} y={height - 8} text-anchor="middle">{point.label}</text>
-			{/if}
 		{/each}
 	</svg>
+
+	<div class="labels" aria-hidden="true">
+		{#each ticks as tick (tick)}
+			<span class="tick" style:right="{at(width - plot.left + 8)}%" style:top="{y(tick)}px"
+				>{tickLabel(tick)}</span
+			>
+		{/each}
+		{#if divider && dividerX !== null}
+			{@const flip = dividerX > width - 80}
+			<span
+				class={['divider-label', { flip }]}
+				style:left="{at(dividerX + (flip ? -6 : 6))}%"
+				style:top="{plot.top - 13}px">{divider.label}</span
+			>
+		{/if}
+		{#each coords as point, index (index)}
+			{#if (points.length - 1 - index) % every === 0}
+				<span class="x-label" style:left="{at(point.x)}%" style:top="{height - 14}px"
+					>{point.label}</span
+				>
+			{/if}
+		{/each}
+	</div>
 
 	{#if hovered}
 		<div class={['tip', alignTip(hovered.x)]} style:left="{hovered.x}px" style:top="{hovered.y}px">
@@ -169,6 +186,10 @@
 		display: block;
 		overflow: visible;
 		touch-action: pan-y;
+	}
+
+	line {
+		vector-effect: non-scaling-stroke;
 	}
 
 	.grid {
@@ -213,10 +234,34 @@
 		opacity: 0;
 	}
 
-	text {
-		font: 500 11px var(--font);
-		fill: var(--text-3);
+	.labels {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+
+	.labels span {
+		position: absolute;
+		color: var(--text-3);
+		font: 500 var(--fs-xs) / 1 var(--font);
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.tick {
+		translate: 0 -50%;
+	}
+
+	.x-label {
+		translate: -50% -50%;
+	}
+
+	.divider-label {
+		translate: 0 -50%;
+	}
+
+	.divider-label.flip {
+		translate: -100% -50%;
 	}
 
 	.divider {

@@ -42,7 +42,7 @@ describe('LineChart', () => {
 
 	it('draws a gridline and label for each clean tick', () => {
 		const container = draw();
-		const ticks = [...container.querySelectorAll('text.tick')].map((text) => text.textContent);
+		const ticks = [...container.querySelectorAll('.tick')].map((text) => text.textContent);
 		expect(ticks).toEqual(['0', '20', '40', '60']);
 		const lines = [...container.querySelectorAll('line.grid')].map((line) =>
 			Number(line.getAttribute('y1'))
@@ -52,7 +52,7 @@ describe('LineChart', () => {
 
 	it('extends the axis to yMax', () => {
 		const container = draw({ yMax: 100 });
-		const ticks = [...container.querySelectorAll('text.tick')].map((text) => text.textContent);
+		const ticks = [...container.querySelectorAll('.tick')].map((text) => text.textContent);
 		expect(ticks).toEqual(['0', '25', '50', '75', '100']);
 		expect(Number(container.querySelectorAll('circle')[2].getAttribute('cy'))).toBeCloseTo(
 			24 + 148 * 0.4
@@ -63,12 +63,12 @@ describe('LineChart', () => {
 		const container = draw({ divider: { after: 1, label: 'Playoffs' } });
 		const divider = container.querySelector('line.divider');
 		expect(Number(divider?.getAttribute('x1'))).toBe(445);
-		expect(container.querySelector('text.divider-label')).toHaveTextContent('Playoffs');
+		expect(container.querySelector('.divider-label')).toHaveTextContent('Playoffs');
 	});
 
 	it('labels every point and lists the values for screen readers', () => {
 		const container = draw();
-		const labels = [...container.querySelectorAll('text.x-label')].map((text) => text.textContent);
+		const labels = [...container.querySelectorAll('.x-label')].map((text) => text.textContent);
 		expect(labels).toEqual(['Start', 'Q1', 'M1']);
 		const table = screen.getByRole('table', { name: 'EPA after each match' });
 		const cells = [...table.querySelectorAll('td')].map((cell) => cell.textContent);

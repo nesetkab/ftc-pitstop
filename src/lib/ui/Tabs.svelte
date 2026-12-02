@@ -57,6 +57,13 @@
 		if (tab && nav.scrollWidth > nav.clientWidth) reveal(nav, tab);
 		measure();
 	});
+
+	$effect(() => {
+		if (!nav || typeof ResizeObserver === 'undefined') return;
+		const observer = new ResizeObserver(measure);
+		observer.observe(nav);
+		return () => observer.disconnect();
+	});
 </script>
 
 <svelte:window onresize={measure} />
@@ -119,22 +126,63 @@
 		display: none;
 	}
 
-	.more-end .tabs {
-		mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
-	}
-
-	.more-start .tabs {
-		mask-image: linear-gradient(to right, transparent, #000 var(--fade-start));
-	}
-
-	.more-start.more-end .tabs {
+	.tabs {
+		--fade-s: 0px;
+		--fade-e: 0px;
 		mask-image: linear-gradient(
 			to right,
 			transparent,
-			#000 var(--fade-start),
-			#000 calc(100% - var(--fade)),
+			#000 var(--fade-s),
+			#000 calc(100% - var(--fade-e)),
 			transparent
 		);
+	}
+
+	.more-start .tabs {
+		--fade-s: var(--fade-start);
+	}
+
+	.more-end .tabs {
+		--fade-e: var(--fade);
+	}
+
+	@supports (animation-timeline: scroll()) {
+		.tabs {
+			animation: edge-fade linear both;
+			animation-timeline: scroll(self inline);
+		}
+	}
+
+	@keyframes edge-fade {
+		0% {
+			--fade-s: 0px;
+			--fade-e: var(--fade);
+		}
+
+		8% {
+			--fade-s: var(--fade-start);
+		}
+
+		92% {
+			--fade-e: var(--fade);
+		}
+
+		100% {
+			--fade-s: var(--fade-start);
+			--fade-e: 0px;
+		}
+	}
+
+	@property --fade-s {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+
+	@property --fade-e {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
 	}
 
 	a {

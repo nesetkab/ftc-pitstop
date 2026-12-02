@@ -15,6 +15,8 @@
 	--red-wash: #fae7e5;
 	--blue: #2c5fcc;
 	--blue-wash: #e6edfa;
+	--red-tint: #fbf0ee;
+	--blue-tint: #f0f4fc;
 	--ok: #217e44;
 	--heat: 72, 72, 68;
 	--scrim: rgb(0 0 0 / 0.22);
@@ -38,6 +40,8 @@
 		--red-wash: rgba(255, 98, 87, 0.15);
 		--blue: #5e8eff;
 		--blue-wash: rgba(94, 142, 255, 0.16);
+		--red-tint: rgba(255, 98, 87, 0.075);
+		--blue-tint: rgba(94, 142, 255, 0.085);
 		--ok: #3cbf6e;
 		--heat: 239, 239, 236;
 		--scrim: rgb(0 0 0 / 0.36);
@@ -61,6 +65,8 @@
 	--red-wash: rgba(255, 98, 87, 0.15);
 	--blue: #5e8eff;
 	--blue-wash: rgba(94, 142, 255, 0.16);
+	--red-tint: rgba(255, 98, 87, 0.075);
+	--blue-tint: rgba(94, 142, 255, 0.085);
 	--ok: #3cbf6e;
 	--heat: 239, 239, 236;
 	--scrim: rgb(0 0 0 / 0.36);
@@ -84,6 +90,8 @@
 	--red-wash: rgba(255, 98, 87, 0.17);
 	--blue: #5e8eff;
 	--blue-wash: rgba(94, 142, 255, 0.18);
+	--red-tint: rgba(255, 98, 87, 0.09);
+	--blue-tint: rgba(94, 142, 255, 0.1);
 	--ok: #3cbf6e;
 	--heat: 242, 242, 239;
 	--scrim: rgb(0 0 0 / 0.36);
@@ -97,6 +105,16 @@
 	--radius-control: 6px;
 	--radius-panel: 8px;
 	--control-h: 36px;
+	--control-font: 500 13px/1 var(--font);
+	--fs-xs: 12px;
+	--fs-sm: 13px;
+	--fs-body: 14px;
+	--fs-md: 15px;
+	--fs-lg: 17px;
+	--fs-xl: 20px;
+	--fs-title: 26px;
+	--row-pad: 9px;
+	--row-pad-dense: 6px;
 	--shadow-pop: 0 8px 24px rgb(0 0 0 / 0.12);
 	--shadow-dialog: 0 16px 48px rgb(0 0 0 / 0.2);
 	--page-max: 1180px;
@@ -164,18 +182,18 @@ h1 {
 }
 
 h2 {
-	font-size: 26px;
+	font-size: var(--fs-title);
 	line-height: 1.2;
 	letter-spacing: -0.015em;
 }
 
 h3 {
-	font-size: 17px;
+	font-size: var(--fs-lg);
 	line-height: 1.3;
 }
 
 h4 {
-	font-size: 15px;
+	font-size: var(--fs-md);
 	line-height: 1.4;
 }
 
@@ -237,14 +255,14 @@ kbd {
 }
 
 .sec-title {
-	font-size: 15px;
+	font-size: var(--fs-md);
 	font-weight: 600;
 	line-height: 1.4;
 	letter-spacing: 0;
 }
 
 .note {
-	font-size: 13px;
+	font-size: var(--fs-sm);
 	line-height: 1.45;
 	color: var(--text-3);
 }
@@ -313,7 +331,7 @@ kbd {
 select {
 	appearance: none;
 	font: inherit;
-	font-size: 14px;
+	font-size: var(--fs-body);
 	line-height: 1.4;
 	color: var(--text);
 	background-color: var(--bg);
@@ -330,6 +348,10 @@ select {
 
 select:hover:not(:disabled) {
 	border-color: var(--text-3);
+}
+
+select:focus-visible {
+	outline-offset: 1px;
 }
 
 select:disabled {

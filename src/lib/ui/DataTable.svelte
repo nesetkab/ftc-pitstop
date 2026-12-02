@@ -15,6 +15,7 @@
 		rowClass?: (row: T) => string | undefined;
 		rowCurrent?: (row: T) => boolean;
 		empty?: Snippet;
+		dense?: boolean;
 		class?: string;
 	}
 
@@ -28,6 +29,7 @@
 		rowClass,
 		rowCurrent,
 		empty,
+		dense = false,
 		class: className
 	}: Props = $props();
 
@@ -87,7 +89,7 @@
 {#if shown.length === 0 && empty}
 	{@render empty()}
 {:else}
-	<Table class={['data', className].filter(Boolean).join(' ')}>
+	<Table class={['data', className].filter(Boolean).join(' ')} {dense}>
 		<caption class="visually-hidden">{caption}</caption>
 		<thead>
 			<tr>
@@ -203,11 +205,6 @@
 	td.active,
 	td.strong {
 		font-weight: 600;
-	}
-
-	tbody td {
-		padding-block: 7px;
-		line-height: 1.3;
 	}
 
 	@media (hover: none) {

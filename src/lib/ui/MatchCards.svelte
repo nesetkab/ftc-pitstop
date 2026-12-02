@@ -201,7 +201,7 @@
 
 	.sub {
 		overflow: hidden;
-		font-size: 12.5px;
+		font-size: var(--fs-sm);
 		color: var(--text-2);
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -267,11 +267,15 @@
 	}
 
 	.alliance.red {
-		background: var(--red-wash);
+		background: var(--red-tint);
 	}
 
 	.alliance.blue {
-		background: var(--blue-wash);
+		background: var(--blue-tint);
+	}
+
+	.alliance + .alliance {
+		box-shadow: inset 1px 0 var(--bg);
 	}
 
 	.team {
@@ -289,7 +293,7 @@
 
 	.name {
 		overflow: hidden;
-		font-size: 12.5px;
+		font-size: var(--fs-sm);
 		color: var(--text-2);
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -330,7 +334,7 @@
 		grid-column: 1 / -1;
 		overflow: hidden;
 		padding: 7px 10px 3px;
-		font-size: 12.5px;
+		font-size: var(--fs-sm);
 		color: var(--text-2);
 		text-decoration: none;
 		text-overflow: ellipsis;
@@ -403,6 +407,10 @@
 			grid-row: 2;
 		}
 
+		.alliance + .alliance {
+			box-shadow: inset 0 1px var(--bg);
+		}
+
 		.alliance {
 			grid-column: 2;
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
@@ -445,7 +453,7 @@
 			grid-row: 2;
 			justify-content: flex-start;
 			padding: 0 8px 8px 2px;
-			font-size: 12.5px;
+			font-size: var(--fs-sm);
 		}
 
 		.captioned .head {

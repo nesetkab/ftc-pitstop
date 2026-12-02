@@ -22,39 +22,41 @@
 <style>
 	.team-chip {
 		display: inline-block;
-		min-width: calc(var(--team-digits) + 12px);
-		padding: 2px 6px;
+		min-width: calc(var(--team-digits) + 8px);
+		padding: 1px 4px;
 		border-radius: var(--radius-chip);
-		background: var(--surface);
+		color: var(--text);
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
-		text-align: center;
+		text-align: left;
 		text-decoration: none;
+		text-underline-offset: 3px;
 		white-space: nowrap;
 	}
 
 	.red {
-		background: var(--red-wash);
-		box-shadow: inset 0 -2px var(--red);
+		color: var(--red);
 	}
 
 	.blue {
-		background: var(--blue-wash);
-		box-shadow: inset 0 -2px var(--blue);
+		color: var(--blue);
 	}
 
 	.me {
-		outline: 2px solid var(--accent);
-		outline-offset: -2px;
+		box-shadow: inset 0 0 0 1.5px var(--accent);
+	}
+
+	.me:not(.red, .blue) {
+		color: var(--accent);
 	}
 
 	.lost {
-		opacity: 0.55;
+		opacity: 0.6;
 	}
 
 	button.team-chip {
 		border: 0;
-		color: inherit;
+		background: none;
 		font: inherit;
 		font-weight: 600;
 		cursor: pointer;
@@ -66,11 +68,13 @@
 	}
 
 	@media (pointer: coarse) {
-		a.team-chip {
+		a.team-chip,
+		button.team-chip {
 			position: relative;
 		}
 
-		a.team-chip::after {
+		a.team-chip::after,
+		button.team-chip::after {
 			content: '';
 			position: absolute;
 			inset: -8px 0;

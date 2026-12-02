@@ -88,7 +88,7 @@
 		border-radius: var(--radius-control);
 		background: var(--bg);
 		color: var(--text);
-		font: 500 14px/1 var(--font);
+		font: 500 var(--fs-body) / 1 var(--font);
 		font-variant-numeric: tabular-nums;
 		text-align: center;
 	}
@@ -104,12 +104,8 @@
 	}
 
 	@media (pointer: coarse) {
-		.pager :global(.btn) {
-			min-height: 44px;
-		}
-
 		.num {
-			min-height: 42px;
+			min-height: 38px;
 			font-size: 16px;
 		}
 	}

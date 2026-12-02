@@ -5,17 +5,24 @@
 		children: Snippet;
 		sticky?: boolean;
 		maxHeight?: string;
+		dense?: boolean;
 		class?: string;
 	}
 
-	let { children, sticky = false, maxHeight = '70vh', class: className }: Props = $props();
+	let {
+		children,
+		sticky = false,
+		maxHeight = '70vh',
+		dense = false,
+		class: className
+	}: Props = $props();
 </script>
 
 <div
 	class={['table-wrap', className, { sticky }]}
 	style:max-height={sticky ? maxHeight : undefined}
 >
-	<table class={['t', { sticky }]}>
+	<table class={['t', { sticky, dense }]}>
 		{@render children()}
 	</table>
 </div>
