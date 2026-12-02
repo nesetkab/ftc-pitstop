@@ -43,8 +43,8 @@
 		{#if result && forecast}
 			<tr>
 				<td></td>
-				<th colspan="2" scope="colgroup" class="group">Red</th>
-				<th colspan="2" scope="colgroup" class="group sep">Blue</th>
+				<th colspan="2" scope="colgroup" class="group side red">Red</th>
+				<th colspan="2" scope="colgroup" class="group sep side blue">Blue</th>
 			</tr>
 			<tr>
 				<th class="l" scope="col"><span class="visually-hidden">Ranking point</span></th>
@@ -58,8 +58,8 @@
 				<th class="l" scope="col">
 					{#if measure}{measure}{:else}<span class="visually-hidden">Ranking point</span>{/if}
 				</th>
-				<th scope="col">Red</th>
-				<th scope="col">Blue</th>
+				<th scope="col" class="side red">Red</th>
+				<th scope="col" class="side blue">Blue</th>
 			</tr>
 		{/if}
 	</thead>
@@ -69,7 +69,10 @@
 				<td class="l wrap">{row.label}</td>
 				{#each colors as color (color)}
 					{#if result}
-						<td class:sep={color === 'blue' && forecast !== null}>{earned(color, row.key)}</td>
+						{@const value = earned(color, row.key)}
+						<td class={{ sep: color === 'blue' && forecast !== null, yes: value === 'Yes' }}>
+							{value}
+						</td>
 					{/if}
 					{#if forecast}
 						<td>{pct(forecast[color].rp[row.key])}</td>
@@ -86,3 +89,22 @@
 		{/if}
 	</tbody>
 </Table>
+
+<style>
+	th.side {
+		font-size: 13.5px;
+		font-weight: 600;
+	}
+
+	th.red {
+		color: var(--red);
+	}
+
+	th.blue {
+		color: var(--blue);
+	}
+
+	td.yes {
+		font-weight: 600;
+	}
+</style>

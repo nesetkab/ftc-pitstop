@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { PART_LABELS, POINTS } from '#lib/game/biobuzz.ts';
+	import { FLOWER_NAMES, PART_LABELS, POINTS } from '#lib/game/biobuzz.ts';
 	import type { MatchResult, RobotPair, ScoreBreakdown } from '#lib/types.ts';
-	import AllianceChip from '#lib/ui/AllianceChip.svelte';
 	import Table from '#lib/ui/Table.svelte';
 	import FlowerStacks from './FlowerStacks.svelte';
 
@@ -87,6 +86,7 @@
 	const flowers = $derived(
 		result.red.breakdown?.teleop.flowers ?? result.blue.breakdown?.teleop.flowers
 	);
+	const built = $derived(flowers && FLOWER_NAMES.some((name) => flowers[name].length > 0));
 </script>
 
 {#if sides.length === 2}
@@ -95,8 +95,8 @@
 		<thead>
 			<tr>
 				<td></td>
-				<th colspan="2" scope="colgroup" class="group"><AllianceChip alliance="red" /></th>
-				<th colspan="2" scope="colgroup" class="group sep"><AllianceChip alliance="blue" /></th>
+				<th colspan="2" scope="colgroup" class="group side red">Red</th>
+				<th colspan="2" scope="colgroup" class="group sep side blue">Blue</th>
 			</tr>
 			<tr>
 				<th class="l" scope="col"><span class="visually-hidden">Part</span></th>
@@ -113,13 +113,15 @@
 					{#each sides as { color, breakdown } (color)}
 						{@const points = line.points(breakdown, color)}
 						<td class:sep={color === 'blue'}>{line.count?.(breakdown) ?? ''}</td>
-						<td class:won={line.kind === 'total' && result.winner === color}>{points ?? ''}</td>
+						<td class={{ won: line.kind === 'total' && result.winner === color, [color]: true }}>
+							{points ?? ''}
+						</td>
 					{/each}
 				</tr>
 			{/each}
 		</tbody>
 	</Table>
-	{#if flowers}
+	{#if flowers && built}
 		<div class="panel">
 			<h3 class="sec-title">Flowers at the end of the match</h3>
 			<FlowerStacks {flowers} />
@@ -152,8 +154,23 @@
 		font-weight: 600;
 	}
 
-	tr.total td.won {
-		color: var(--text);
+	th.side {
+		font-size: 13.5px;
+		font-weight: 600;
+	}
+
+	th.red,
+	tr.total td.won.red {
+		color: var(--red);
+	}
+
+	th.blue,
+	tr.total td.won.blue {
+		color: var(--blue);
+	}
+
+	tr.total td {
+		font-size: 16px;
 	}
 
 	tr.total td:not(.won) {
@@ -162,6 +179,7 @@
 
 	.panel {
 		display: grid;
+		margin-top: 18px;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-title);
 		align-content: start;
