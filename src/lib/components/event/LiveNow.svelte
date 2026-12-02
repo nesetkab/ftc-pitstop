@@ -91,6 +91,10 @@
 
 	const TAG: Record<ResultTag, string> = { upset: 'Upset', close: 'Close', tie: 'Tie' };
 
+	const finishedQuals = $derived(
+		view.phase === 'done' && view.playoffs.length === 0 && view.standings.length > 0
+	);
+
 	const heading = $derived.by(() => {
 		if (view.onField) return 'On the field';
 		if (view.phase === 'upcoming' && view.qualsPlayed === 0) return 'First match';
@@ -221,6 +225,56 @@
 	</section>
 {/snippet}
 
+{#snippet standingsTable()}
+	<section class="block">
+		<h2 class="sec-title">
+			{view.phase === 'quals' && view.rankedAfter
+				? `Top 8 after ${view.rankedAfter}`
+				: 'Top 8 after quals'}
+		</h2>
+		<Table>
+			<caption class="visually-hidden">Top 8 after {view.rankedAfter}</caption>
+			<thead>
+				<tr>
+					<th class="l" scope="col">Rank</th>
+					<th class="l" scope="col">Team</th>
+					<th scope="col"><Term label="RS" /></th>
+					<th class="opt" scope="col">Record</th>
+					{#if view.since}
+						<th scope="col">Since {view.since}</th>
+					{/if}
+				</tr>
+			</thead>
+			<tbody>
+				{#each view.standings as row (row.team)}
+					<tr class:me={followed.has(row.team)}>
+						<td class="l">{row.rank}</td>
+						<td class="team">
+							<TeamCell number={row.team} name={row.name} href={teamHref(row.team, code)} />
+						</td>
+						<td>{fixed(row.rs, 2)}</td>
+						<td class="opt">{row.wins}-{row.losses}-{row.ties}</td>
+						{#if view.since}
+							<td class="move">
+								{#if row.move === 0}
+									<span aria-hidden="true">–</span>
+								{:else if row.move !== null}
+									<span class="moved" aria-hidden="true"
+										><Arrow dir={row.move > 0 ? 'up' : 'down'} />{Math.abs(row.move)}</span
+									>
+								{/if}
+								{#if moveLabel(row.move)}
+									<span class="visually-hidden">{moveLabel(row.move)}</span>
+								{/if}
+							</td>
+						{/if}
+					</tr>
+				{/each}
+			</tbody>
+		</Table>
+	</section>
+{/snippet}
+
 <div class="now">
 	<p class="status" role="status">
 		<span class={['cue', { fresh }]} aria-hidden="true"></span>
@@ -247,6 +301,9 @@
 					<h2 class="sec-title">Event complete</h2>
 					<p class="muted">All matches are played.</p>
 				</section>
+				{#if finishedQuals}
+					{@render standingsTable()}
+				{/if}
 			{:else if featured}
 				<section class="block" aria-live="polite">
 					<div class="head">
@@ -397,54 +454,8 @@
 				{/if}
 			</section>
 
-			{#if view.standings.length > 0}
-				<section class="block">
-					<h2 class="sec-title">
-						{view.phase === 'quals' && view.rankedAfter
-							? `Top 8 after ${view.rankedAfter}`
-							: 'Top 8 after quals'}
-					</h2>
-					<Table>
-						<caption class="visually-hidden">Top 8 after {view.rankedAfter}</caption>
-						<thead>
-							<tr>
-								<th class="l" scope="col">Rank</th>
-								<th class="l" scope="col">Team</th>
-								<th scope="col"><Term label="RS" /></th>
-								<th class="opt" scope="col">Record</th>
-								{#if view.since}
-									<th scope="col">Since {view.since}</th>
-								{/if}
-							</tr>
-						</thead>
-						<tbody>
-							{#each view.standings as row (row.team)}
-								<tr class:me={followed.has(row.team)}>
-									<td class="l">{row.rank}</td>
-									<td class="team">
-										<TeamCell number={row.team} name={row.name} href={teamHref(row.team, code)} />
-									</td>
-									<td>{fixed(row.rs, 2)}</td>
-									<td class="opt">{row.wins}-{row.losses}-{row.ties}</td>
-									{#if view.since}
-										<td class="move">
-											{#if row.move === 0}
-												<span aria-hidden="true">–</span>
-											{:else if row.move !== null}
-												<span class="moved" aria-hidden="true"
-													><Arrow dir={row.move > 0 ? 'up' : 'down'} />{Math.abs(row.move)}</span
-												>
-											{/if}
-											{#if moveLabel(row.move)}
-												<span class="visually-hidden">{moveLabel(row.move)}</span>
-											{/if}
-										</td>
-									{/if}
-								</tr>
-							{/each}
-						</tbody>
-					</Table>
-				</section>
+			{#if view.standings.length > 0 && !finishedQuals}
+				{@render standingsTable()}
 			{/if}
 		</div>
 	</div>

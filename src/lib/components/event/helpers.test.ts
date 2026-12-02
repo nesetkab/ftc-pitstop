@@ -212,6 +212,7 @@ describe('awards', () => {
 	it('explains that league meets give no awards', () => {
 		expect(noAwardsText('LeagueMeet').title).toBe("League meets don't give awards.");
 		expect(noAwardsText('Qualifier').title).toBe('No awards have been announced yet.');
+		expect(noAwardsText('Qualifier', true).title).toBe('No awards were posted for this event.');
 	});
 
 	it('groups placements and alliance roles and skips awards not given', () => {

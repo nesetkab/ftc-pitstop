@@ -11,7 +11,7 @@
 	const view = getEventView();
 	const bundle = $derived(data.bundle);
 	const given = $derived(groupAwards(bundle.awards).length > 0);
-	const empty = $derived(noAwardsText(bundle.event.type));
+	const empty = $derived(noAwardsText(bundle.event.type, bundle.phase === 'done'));
 	const teams = $derived(teamsAction(bundle));
 </script>
 

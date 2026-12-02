@@ -52,7 +52,7 @@
 						</a>
 					</th>
 				{/each}
-				<th class="l" scope="col">Alliance</th>
+				<th class="l fit" scope="col">Alliance</th>
 				<th class="l" scope="col">Match</th>
 			</tr>
 		</thead>
@@ -95,6 +95,11 @@
 
 	td.strong {
 		font-weight: 600;
+	}
+
+	.fit,
+	td.alliance {
+		width: 1%;
 	}
 
 	td.alliance.red {

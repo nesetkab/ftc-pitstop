@@ -137,18 +137,16 @@
 {/snippet}
 
 <div class="page">
-	<div class="head">
-		<h2 class="visually-hidden">Alliance selection</h2>
-		{#if bundle.phase !== 'done' || refreshFailed}
-			<p class="status">
-				<StaleNotice
-					updated={bundle.fetchedAt}
-					timeZone={bundle.event.timezone}
-					staleAfter={ongoing ? undefined : Infinity}
-				/>{#if refreshFailed}. The page couldn't refresh just now.{/if}
-			</p>
-		{/if}
-	</div>
+	<h2 class="visually-hidden">Alliance selection</h2>
+	{#if bundle.phase !== 'done' || refreshFailed}
+		<p class="status">
+			<StaleNotice
+				updated={bundle.fetchedAt}
+				timeZone={bundle.event.timezone}
+				staleAfter={ongoing ? undefined : Infinity}
+			/>{#if refreshFailed}. The page couldn't refresh just now.{/if}
+		</p>
+	{/if}
 
 	{#if !selection.started}
 		<EmptyState title="Alliances show here once qualification matches are done." action={teams} />
@@ -236,11 +234,6 @@
 		display: grid;
 		gap: var(--space-stack);
 		min-width: 0;
-	}
-
-	.head {
-		display: grid;
-		gap: 6px;
 	}
 
 	.status {

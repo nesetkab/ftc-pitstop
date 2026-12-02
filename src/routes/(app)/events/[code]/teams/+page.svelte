@@ -3,6 +3,7 @@
 	import { fixed, integer } from '#lib/format/number.ts';
 	import { ordinal } from '#lib/format/ordinal.ts';
 	import TeamsTable from '#lib/components/event/TeamsTable.svelte';
+	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import Term from '#lib/ui/Term.svelte';
 	import type { PageProps } from './$types';
 
@@ -16,7 +17,11 @@
 </script>
 
 {#if bundle.teams.length === 0}
-	<p class="muted">No teams have registered yet.</p>
+	<EmptyState
+		title={bundle.phase === 'done'
+			? 'No teams were posted for this event.'
+			: 'No teams have registered yet.'}
+	/>
 {:else}
 	{#if data.strength}
 		<div class="strength">
