@@ -33,41 +33,28 @@
 	}: Props = $props();
 
 	const margin = { top: 24, right: 18, bottom: 28, left: 34 };
+	const FALLBACK = 320;
 
 	let measured = $state(0);
 	let active = $state<number | null>(null);
 
-	const width = $derived(measured > 0 ? measured : 600);
+	const plotWidth = $derived(
+		Math.max(1, (measured > 0 ? measured : FALLBACK) - margin.left - margin.right)
+	);
 	const values = $derived(points.map((point) => point.value));
 	const ticks = $derived(
 		niceTicks(Math.min(yMin, ...values), Math.max(yMax ?? Number.NEGATIVE_INFINITY, ...values), 4)
 	);
-	const plot = $derived({
-		left: margin.left,
-		right: Math.max(margin.left + 1, width - margin.right),
-		top: margin.top,
-		bottom: height - margin.bottom
-	});
-	const y = $derived(linearScale([ticks[0], ticks[ticks.length - 1]], [plot.bottom, plot.top]));
-	const center = $derived((plot.left + plot.right) / 2);
+	const y = $derived(linearScale([ticks[0], ticks[ticks.length - 1]], [100, 0]));
 	const x = $derived(
-		linearScale(
-			[0, Math.max(1, points.length - 1)],
-			points.length > 1 ? [plot.left, plot.right] : [center, center]
-		)
+		linearScale([0, Math.max(1, points.length - 1)], points.length > 1 ? [0, 100] : [50, 50])
 	);
 	const coords = $derived(
 		points.map((point, index) => ({ ...point, x: x(index), y: y(point.value) }))
 	);
-	const path = $derived(
-		coords
-			.map(
-				(point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)},${point.y.toFixed(1)}`
-			)
-			.join(' ')
-	);
+	const segments = $derived(coords.slice(1).map((point, index) => [coords[index], point]));
 	const spacing = $derived(
-		points.length > 1 ? (plot.right - plot.left) / (points.length - 1) : Number.POSITIVE_INFINITY
+		points.length > 1 ? plotWidth / (points.length - 1) : Number.POSITIVE_INFINITY
 	);
 	const every = $derived(labelEvery(points.length, spacing, 44));
 	const dividerX = $derived(
@@ -75,16 +62,18 @@
 			? (x(divider.after) + x(divider.after + 1)) / 2
 			: null
 	);
+	const flip = $derived(dividerX !== null && (dividerX / 100) * plotWidth > plotWidth - 62);
 	const hovered = $derived(active === null ? null : (coords[active] ?? null));
 
-	function alignTip(at: number) {
-		if (at < 56) return 'start';
-		if (at > width - 56) return 'end';
-		return 'center';
+	function pct(value: number) {
+		return `${Number(value.toFixed(3))}%`;
 	}
 
-	function at(value: number) {
-		return ((value / width) * 100).toFixed(3);
+	function alignTip(at: number) {
+		const offset = (at / 100) * plotWidth;
+		if (offset < 22) return 'start';
+		if (offset > plotWidth - 38) return 'end';
+		return 'center';
 	}
 
 	function tickLabel(value: number) {
@@ -94,66 +83,73 @@
 	function track(event: PointerEvent) {
 		if (points.length === 0) return;
 		const box = (event.currentTarget as Element).getBoundingClientRect();
-		const pointer = box.width > 0 ? ((event.clientX - box.left) / box.width) * width : 0;
-		const index = Number.isFinite(spacing) ? Math.round((pointer - plot.left) / spacing) : 0;
+		const share = box.width > 0 ? (event.clientX - box.left) / box.width : 0;
+		const index = Math.round(share * (points.length - 1));
 		active = Math.min(points.length - 1, Math.max(0, index));
 	}
 </script>
 
-<div class="chart" bind:clientWidth={measured} {@attach reveal}>
-	<svg
-		viewBox="0 0 {width} {height}"
-		width="100%"
-		{height}
-		preserveAspectRatio="none"
+<div class="chart" style:height="{height}px" bind:clientWidth={measured} {@attach reveal}>
+	<div
+		class="plot"
+		style:inset="{margin.top}px {margin.right}px {margin.bottom}px {margin.left}px"
 		aria-hidden="true"
-		onpointermove={track}
-		onpointerleave={() => (active = null)}
 	>
-		{#each ticks as tick (tick)}
-			<line class="grid" x1={plot.left} x2={plot.right} y1={y(tick)} y2={y(tick)} />
-		{/each}
-		{#if divider && dividerX !== null}
-			<line class="divider" x1={dividerX} x2={dividerX} y1={plot.top} y2={plot.bottom} />
-		{/if}
-		{#if hovered}
-			<line class="cross" x1={hovered.x} x2={hovered.x} y1={plot.top} y2={plot.bottom} />
-		{/if}
-		<path class="line" d={path} pathLength="1" />
-		{#each coords as point, index (index)}
-			<circle class={['point', { active: index === active }]} cx={point.x} cy={point.y} r="3.5" />
-		{/each}
-	</svg>
+		<svg
+			class="base"
+			aria-hidden="true"
+			onpointermove={track}
+			onpointerleave={() => (active = null)}
+		>
+			{#each ticks as tick (tick)}
+				<line class="grid" x1="0" x2="100%" y1={pct(y(tick))} y2={pct(y(tick))} />
+			{/each}
+			{#if divider && dividerX !== null}
+				<line class="divider" x1={pct(dividerX)} x2={pct(dividerX)} y1="0" y2="100%" />
+			{/if}
+			{#if hovered}
+				<line class="cross" x1={pct(hovered.x)} x2={pct(hovered.x)} y1="0" y2="100%" />
+			{/if}
+		</svg>
+		<svg class="trace">
+			{#each segments as [from, to], index (index)}
+				<line class="line" x1={pct(from.x)} y1={pct(from.y)} x2={pct(to.x)} y2={pct(to.y)} />
+			{/each}
+		</svg>
+		<svg>
+			{#each coords as point, index (index)}
+				<circle
+					class={['point', { active: index === active }]}
+					cx={pct(point.x)}
+					cy={pct(point.y)}
+					r="3.5"
+				/>
+			{/each}
+		</svg>
 
-	<div class="labels" aria-hidden="true">
 		{#each ticks as tick (tick)}
-			<span class="tick" style:right="{at(width - plot.left + 8)}%" style:top="{y(tick)}px"
-				>{tickLabel(tick)}</span
-			>
+			<span class="tick" style:top={pct(y(tick))}>{tickLabel(tick)}</span>
 		{/each}
 		{#if divider && dividerX !== null}
-			{@const flip = dividerX > width - 80}
-			<span
-				class={['divider-label', { flip }]}
-				style:left="{at(dividerX + (flip ? -6 : 6))}%"
-				style:top="{plot.top - 13}px">{divider.label}</span
-			>
+			<span class={['divider-label', { flip }]} style:left={pct(dividerX)}>{divider.label}</span>
 		{/if}
 		{#each coords as point, index (index)}
 			{#if (points.length - 1 - index) % every === 0}
-				<span class="x-label" style:left="{at(point.x)}%" style:top="{height - 14}px"
-					>{point.label}</span
-				>
+				<span class="x-label" style:left={pct(point.x)}>{point.label}</span>
 			{/if}
 		{/each}
-	</div>
 
-	{#if hovered}
-		<div class={['tip', alignTip(hovered.x)]} style:left="{hovered.x}px" style:top="{hovered.y}px">
-			<b>{format(hovered.value)}</b>
-			<span>{hovered.label}</span>
-		</div>
-	{/if}
+		{#if hovered}
+			<div
+				class={['tip', alignTip(hovered.x)]}
+				style:left={pct(hovered.x)}
+				style:top={pct(hovered.y)}
+			>
+				<b>{format(hovered.value)}</b>
+				<span>{hovered.label}</span>
+			</div>
+		{/if}
+	</div>
 
 	<div class="visually-hidden">
 		<table>
@@ -182,14 +178,22 @@
 		min-width: 0;
 	}
 
-	svg {
-		display: block;
-		overflow: visible;
-		touch-action: pan-y;
+	.plot {
+		position: absolute;
+		pointer-events: none;
 	}
 
-	line {
-		vector-effect: non-scaling-stroke;
+	svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	.base {
+		pointer-events: auto;
+		touch-action: pan-y;
 	}
 
 	.grid {
@@ -197,10 +201,8 @@
 	}
 
 	.line {
-		fill: none;
 		stroke: var(--text);
 		stroke-width: 2;
-		stroke-linejoin: round;
 		stroke-linecap: round;
 	}
 
@@ -214,33 +216,27 @@
 		fill: var(--text);
 	}
 
-	.chart:global([data-reveal]) .line {
-		stroke-dasharray: 1;
+	.chart:global([data-reveal]) .trace {
+		clip-path: inset(-6px);
 	}
 
-	.chart:global([data-reveal='draw']) .line {
-		transition: stroke-dashoffset 700ms cubic-bezier(0.33, 1, 0.68, 1);
+	.chart:global([data-reveal='draw']) .trace {
+		transition: clip-path 700ms cubic-bezier(0.33, 1, 0.68, 1);
 	}
 
 	.chart:global([data-reveal='draw']) .point {
 		transition: opacity 300ms ease-out 400ms;
 	}
 
-	.chart:global([data-reveal='wait']) .line {
-		stroke-dashoffset: 1;
+	.chart:global([data-reveal='wait']) .trace {
+		clip-path: inset(-6px calc(100% + 6px) -6px -6px);
 	}
 
 	.chart:global([data-reveal='wait']) .point {
 		opacity: 0;
 	}
 
-	.labels {
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-	}
-
-	.labels span {
+	.plot > span {
 		position: absolute;
 		color: var(--text-3);
 		font: 500 var(--fs-xs) / 1 var(--font);
@@ -249,19 +245,22 @@
 	}
 
 	.tick {
+		right: calc(100% + 8px);
 		translate: 0 -50%;
 	}
 
 	.x-label {
+		top: calc(100% + 14px);
 		translate: -50% -50%;
 	}
 
 	.divider-label {
-		translate: 0 -50%;
+		top: -13px;
+		translate: 6px -50%;
 	}
 
 	.divider-label.flip {
-		translate: -100% -50%;
+		translate: calc(-100% - 6px) -50%;
 	}
 
 	.divider {
@@ -283,7 +282,6 @@
 		font-size: 12px;
 		line-height: 1.3;
 		white-space: nowrap;
-		pointer-events: none;
 		transform: translate(-50%, calc(-100% - 10px));
 	}
 

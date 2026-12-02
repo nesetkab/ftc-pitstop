@@ -251,7 +251,7 @@ export function matchNote(bundle: EventBundle, match: Match): string {
 
 export function matchCardData(bundle: EventBundle, match: Match) {
 	return {
-		title: titleOf(match),
+		title: titleOf(match, bundle.matches),
 		event: bundle.event.name,
 		alliances: [alliance(bundle, match, 'red'), alliance(bundle, match, 'blue')] as [
 			AllianceLine,

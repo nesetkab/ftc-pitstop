@@ -71,7 +71,7 @@
 	const showRp = $derived(match.level === 'qual' && (forecast !== null || match.result !== null));
 </script>
 
-<PageHeader title={titleOf(match)} {meta}>
+<PageHeader title={titleOf(match, bundle.matches)} {meta}>
 	{#snippet actions()}
 		{#if around.previous}
 			<Button

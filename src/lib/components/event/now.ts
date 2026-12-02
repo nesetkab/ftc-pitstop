@@ -235,7 +235,7 @@ export function nowView(input: NowInput): NowView {
 	const nowMatch = (match: Match): NowMatch => ({
 		key: match.key,
 		label: match.label,
-		title: titleOf(match),
+		title: titleOf(match, bundle.matches),
 		level: match.level,
 		red: teamsOf(match.red),
 		blue: teamsOf(match.blue),
