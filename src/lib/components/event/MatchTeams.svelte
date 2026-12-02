@@ -106,11 +106,4 @@
 		margin-left: 6px;
 		font-size: 12.5px;
 	}
-
-	@media (max-width: 600px) {
-		:global(.match-teams table.t .team-cell .name) {
-			-webkit-line-clamp: 1;
-			line-clamp: 1;
-		}
-	}
 </style>

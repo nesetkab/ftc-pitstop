@@ -113,10 +113,5 @@
 		.was {
 			display: none;
 		}
-
-		:global(.impact table.t .team-cell .name) {
-			-webkit-line-clamp: 1;
-			line-clamp: 1;
-		}
 	}
 </style>

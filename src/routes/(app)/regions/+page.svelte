@@ -54,7 +54,7 @@
 </PageHeader>
 
 {#if listed.length === 0}
-	<EmptyState title="The event list is still loading. Try again soon." />
+	<EmptyState title="The event list is still loading. Try again in a minute." />
 {:else}
 	<form class="find" role="search" onsubmit={(event) => event.preventDefault()}>
 		<label>

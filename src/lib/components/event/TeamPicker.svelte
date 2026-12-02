@@ -45,10 +45,12 @@
 		{/each}
 	</select>
 	{#if team !== null}
-		<Toggle label="Only their matches" bind:checked={only} />
-		{#if count !== undefined}
-			<span class="muted">{count} {count === 1 ? 'match' : 'matches'}</span>
-		{/if}
+		<span class="only">
+			<Toggle label="Only their matches" bind:checked={only} />
+			{#if count !== undefined}
+				<span class="muted">{count} {count === 1 ? 'match' : 'matches'}</span>
+			{/if}
+		</span>
 	{/if}
 </div>
 
@@ -65,8 +67,29 @@
 		color: var(--text-2);
 	}
 
+	.only {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+	}
+
 	select {
 		min-width: 0;
-		max-width: 100%;
+		max-width: min(100%, 22rem);
+	}
+
+	@media (max-width: 600px) {
+		.picker {
+			flex: 1 1 100%;
+		}
+
+		select {
+			flex: 1 1 0;
+			max-width: none;
+		}
+
+		.only {
+			flex: 1 1 100%;
+		}
 	}
 </style>

@@ -163,10 +163,6 @@
 		border-bottom: 1px solid var(--line);
 	}
 
-	.card.ours .head {
-		box-shadow: inset 3px 0 var(--accent);
-	}
-
 	.card.ours .head,
 	.card.ours .score {
 		background: var(--accent-wash);

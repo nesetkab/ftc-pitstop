@@ -206,12 +206,7 @@
 		}
 
 		td.team :global(.team-cell .name) {
-			display: inline-block;
-			min-width: 0;
 			max-width: min(8em, 26vw);
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
 		}
 	}
 </style>

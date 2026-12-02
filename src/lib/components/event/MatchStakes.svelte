@@ -49,12 +49,3 @@
 {#if !titled}
 	<p class="note">Each number is a team's chance to finish in the top {stakes.spots}.</p>
 {/if}
-
-<style>
-	@media (max-width: 600px) {
-		:global(.stakes table.t .team-cell .name) {
-			-webkit-line-clamp: 1;
-			line-clamp: 1;
-		}
-	}
-</style>
