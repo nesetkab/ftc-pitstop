@@ -119,6 +119,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
+		min-height: var(--control-h);
 		padding: 0;
 		border: 0;
 		background: none;
@@ -129,6 +130,22 @@
 
 	.sort:hover {
 		color: var(--text);
+	}
+
+	@media (max-width: 600px) {
+		.view {
+			flex: 1 1 100%;
+		}
+
+		.view > :global(:last-child) {
+			margin-left: auto;
+		}
+	}
+
+	@media (pointer: coarse) {
+		.sort {
+			min-height: 40px;
+		}
 	}
 
 	.section {

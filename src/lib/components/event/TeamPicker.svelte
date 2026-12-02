@@ -67,6 +67,17 @@
 
 	select {
 		min-width: 0;
-		max-width: 100%;
+		max-width: min(100%, 22rem);
+	}
+
+	@media (max-width: 600px) {
+		.picker {
+			flex: 1 1 100%;
+		}
+
+		select {
+			flex: 1 1 0;
+			max-width: none;
+		}
 	}
 </style>

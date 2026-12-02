@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { onMount, type Component } from 'svelte';
-	import { beforeNavigate, onNavigate, type NavigationTarget } from '$app/navigation';
+	import {
+		afterNavigate,
+		beforeNavigate,
+		onNavigate,
+		type NavigationTarget
+	} from '$app/navigation';
 	import AppBar from '#lib/ui/AppBar.svelte';
 	import NavProgress from '#lib/ui/NavProgress.svelte';
 	import ThemeSwitch from '#lib/ui/ThemeSwitch.svelte';
@@ -17,6 +22,12 @@
 	let main = $state<HTMLElement>();
 	let pending: object | null = null;
 	let settle: ReturnType<typeof setTimeout>;
+	let held: { y: number; top: number } | null = null;
+
+	function tabTop() {
+		const row = main?.querySelector(':scope > .tab-row');
+		return row ? row.getBoundingClientRect().top + scrollY : null;
+	}
 
 	function still() {
 		clearTimeout(settle);
@@ -41,9 +52,12 @@
 	onMount(still);
 
 	beforeNavigate(({ from, to, complete }) => {
+		held = null;
 		if (!moved(from, to)) return;
 		const token = (pending = {});
 		const next = { route: to.route.id, tab: sameEvent(from, to) };
+		const top = next.tab ? tabTop() : null;
+		if (top !== null && scrollY > 0) held = { y: scrollY, top };
 		setTimeout(() => {
 			if (pending === token) wait = next;
 		}, 150);
@@ -57,6 +71,14 @@
 		if (!main || !moved(from, to)) return;
 		main.dataset.go = sameEvent(from, to) ? 'tab' : '';
 		still();
+	});
+
+	afterNavigate(({ type }) => {
+		const keep = held;
+		held = null;
+		const top = tabTop();
+		if (!keep || type !== 'link' || top === null) return;
+		scrollTo(0, Math.max(0, Math.min(keep.y + top - keep.top, top)));
 	});
 
 	function loadSkeleton() {
