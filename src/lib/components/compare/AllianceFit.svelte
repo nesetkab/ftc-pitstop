@@ -139,9 +139,7 @@
 						{#each fit.alliances as alliance (pairName(alliance))}
 							<th scope="col" class={{ 'pair-col': true, narrow: crowded }}>
 								{#each alliance.teams as team, index (team)}
-									{#if index > 0}<span class="join">{' + '}</span>{/if}<span class="member"
-										>{team}</span
-									>
+									{#if index > 0}<span class="join">+</span>{/if}<span class="member">{team}</span>
 								{/each}
 							</th>
 						{/each}
@@ -254,6 +252,10 @@
 
 	td {
 		vertical-align: top;
+	}
+
+	.join {
+		padding-inline: 0.3em;
 	}
 
 	.value,
