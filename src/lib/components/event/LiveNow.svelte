@@ -351,8 +351,16 @@
 
 			{#if stakes}
 				<section class="block">
-					<h2 class="sec-title">What's at stake in {featured?.label}</h2>
-					<MatchStakes {stakes} teams={session.bundle.teams} {followed} />
+					<h2 class="sec-title">
+						Chance to finish in the top {stakes.spots} after {featured?.label}
+					</h2>
+					<MatchStakes
+						{stakes}
+						teams={session.bundle.teams}
+						{followed}
+						eventCode={event.code}
+						titled
+					/>
 				</section>
 			{/if}
 
