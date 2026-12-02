@@ -34,14 +34,20 @@
 	let closed = false;
 	let copied = $state(false);
 
-	const tabs = $derived([
-		{ href: `/w/${code}/picklist`, label: 'Pick list' },
-		{ href: `/w/${code}/batteries`, label: 'Batteries' },
-		{ href: `/w/${code}/checklist`, label: 'Checklist' },
-		{ href: `/w/${code}/board`, label: 'Strategy board' }
-	] satisfies Tab[]);
+	const TOOLS = [
+		{ slug: 'picklist', label: 'Pick list', name: 'Pick list' },
+		{ slug: 'batteries', label: 'Batteries', name: 'Batteries' },
+		{ slug: 'checklist', label: 'Checklist', name: 'Checklist' },
+		{ slug: 'board', label: 'Strategy', name: 'Strategy board' }
+	];
 
-	const tool = $derived(tabs.find((tab) => page.url.pathname.startsWith(tab.href))?.label);
+	const tabs = $derived(
+		TOOLS.map((item) => ({ href: `/w/${code}/${item.slug}`, label: item.label }) satisfies Tab)
+	);
+
+	const tool = $derived(
+		TOOLS.find((item) => page.url.pathname.startsWith(`/w/${code}/${item.slug}`))?.name
+	);
 
 	const title = $derived(
 		workspace.meta?.teamNumber ? `Team ${workspace.meta.teamNumber}` : 'Team workspace'

@@ -170,6 +170,7 @@
 		<div class="row">
 			<TeamInput
 				id="{id}-team"
+				placeholder=""
 				listLabel="Teams"
 				bind:value={team}
 				invalid={Boolean(createError)}

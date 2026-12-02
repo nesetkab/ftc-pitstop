@@ -447,5 +447,9 @@
 		.voltage {
 			justify-content: flex-start;
 		}
+
+		.number {
+			text-align: left;
+		}
 	}
 </style>
