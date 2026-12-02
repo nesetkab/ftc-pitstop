@@ -113,8 +113,9 @@ node --env-file=.env.local scripts/audit/audit.ts CNHAQ1 USWISHQ USWATUM2 USTXNO
 
 - **Everything served matches FIRST**: rankings, every match score and lineup, surrogates and
   no-shows (checked against FTCScout), alliances with backups, awards and advancement.
-- **Brackets**: the champion, finalist and every alliance's playoff summary agree with FIRST's
-  Winning Alliance award at all five events with playoffs, including the 2-alliance finals.
+- **Brackets**: the bracket's champion and finalist match FIRST's Winning Alliance and Finalist
+  Alliance awards at all five events with playoffs, including the 2-alliance finals and the
+  second final at USOKTUN. Team page playoff lines are right after the fix below.
 - **Records**: the 288 world record (CNSHQ2 M5 red and USMITEQ M7 red) matches FIRST's score
   details and FTCScout's record list.
 - **Team 19666**: 12-0-0 in qualification matches, matching FIRST's two event rankings and its
@@ -127,8 +128,11 @@ node --env-file=.env.local scripts/audit/audit.ts CNHAQ1 USWISHQ USWATUM2 USTXNO
 
 No league tournament had finished yet, so none is included.
 
-## Fix
+## Fixes
 
+- **Team pages after a second final.** At USOKTUN alliance 2 won M6, so M7 decided the event.
+  Both finalists' team pages said "in the finals, 1–1". They now say who won the final, by the
+  score of the deciding match.
 - **Fallback rankings counted no-shows as DQs.** FIRST marks a no-show as disqualified in the
   match but leaves it out of the ranking DQ count. The FTCScout fallback now does the same, and
   the fallback test compares DQ counts with FIRST.
