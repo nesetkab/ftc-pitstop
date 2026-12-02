@@ -122,6 +122,11 @@
 		text-overflow: ellipsis;
 	}
 
+	.leaderboard :global(tbody td) {
+		padding-block: 9px;
+		line-height: inherit;
+	}
+
 	.leaderboard :global(td.at) {
 		color: var(--text-2);
 		font-weight: 400;
