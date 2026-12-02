@@ -17,7 +17,7 @@
 	let { tabs, current, label = 'Sections' }: Props = $props();
 
 	let nav = $state<HTMLElement>();
-	let more = $state({ start: false, end: false });
+	let more = $state({ start: false, end: false, overflow: false });
 
 	function pathOf(href: string) {
 		const path = href.split(/[?#]/)[0];
@@ -26,8 +26,17 @@
 
 	function measure() {
 		if (!nav) return;
+		const last = nav.lastElementChild as HTMLElement | null;
+		const overflow =
+			!!last &&
+			nav.scrollWidth > nav.clientWidth &&
+			last.offsetLeft + last.offsetWidth > nav.clientWidth - 2;
 		const max = nav.scrollWidth - nav.clientWidth;
-		more = { start: nav.scrollLeft > 1, end: nav.scrollLeft < max - 1 };
+		more = {
+			start: overflow && nav.scrollLeft > 1,
+			end: overflow && nav.scrollLeft < max - 1,
+			overflow
+		};
 	}
 
 	function nudge(direction: 1 | -1) {
@@ -75,7 +84,9 @@
 	</svg>
 {/snippet}
 
-<div class={['tab-row', { 'more-start': more.start, 'more-end': more.end }]}>
+<div
+	class={['tab-row', { overflows: more.overflow, 'more-start': more.start, 'more-end': more.end }]}
+>
 	<nav class="tabs" aria-label={label} bind:this={nav} onscroll={measure}>
 		{#each tabs as tab (tab.href)}
 			<a href={tab.href} aria-current={pathOf(tab.href) === active ? 'page' : undefined}>
@@ -129,26 +140,45 @@
 
 	.tabs {
 		--fade-s: 0px;
-		padding-right: var(--fade);
+		--fade-e: 0px;
+		padding-right: max(2px, var(--fade-e));
 		mask-image: linear-gradient(
 			to right,
 			transparent,
 			#000 var(--fade-s),
-			#000 calc(100% - var(--fade)),
+			#000 calc(100% - var(--fade-e)),
 			transparent
 		);
+	}
+
+	.overflows .tabs {
+		--fade-e: var(--fade);
 	}
 
 	.more-start .tabs {
 		--fade-s: var(--fade-start);
 	}
 
-	@media (prefers-reduced-motion: no-preference) {
-		@supports (animation-timeline: scroll()) {
+	@supports (animation-timeline: scroll()) {
+		.tabs {
+			animation: end-fade linear both;
+			animation-timeline: scroll(self inline);
+		}
+
+		@media (prefers-reduced-motion: no-preference) {
 			.tabs {
-				animation: start-fade linear both;
-				animation-timeline: scroll(self inline);
+				animation:
+					end-fade linear both,
+					start-fade linear both;
+				animation-timeline: scroll(self inline), scroll(self inline);
 			}
+		}
+	}
+
+	@keyframes end-fade {
+		from,
+		to {
+			--fade-e: var(--fade);
 		}
 	}
 
@@ -164,6 +194,12 @@
 	}
 
 	@property --fade-s {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+
+	@property --fade-e {
 		syntax: '<length>';
 		inherits: false;
 		initial-value: 0px;
