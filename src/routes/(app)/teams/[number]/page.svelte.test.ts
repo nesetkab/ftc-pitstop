@@ -168,7 +168,7 @@ describe('team page', () => {
 		expect(data[0]).toMatchObject({ name: '26670 SCA Iron Eagles', foundingDate: '2024' });
 	});
 
-	it('links the region rank to that spot on the leaderboard and draws the event trend', () => {
+	it('links the region rank to that spot on the leaderboard and shows the season trend', () => {
 		show(
 			view({
 				source: 'ratings',
@@ -195,14 +195,11 @@ describe('team page', () => {
 			'href',
 			'/leaderboards?region=USAZ&team=26670'
 		);
-		expect(within(stat('World rank by aOPR') as HTMLElement).getByRole('link')).toHaveAttribute(
+		expect(within(stat('World rank') as HTMLElement).getByRole('link')).toHaveAttribute(
 			'href',
 			'/leaderboards?team=26670'
 		);
-		expect(stat('aOPR by event')).toHaveTextContent('+20.0 since first event');
-		expect(
-			screen.getByRole('img', { name: 'aOPR at each event: First 50.0, Second 70.0' })
-		).toBeInTheDocument();
+		expect(stat('Season aOPR')).toHaveTextContent('70.0 +20.0 since first event');
 	});
 
 	it('breaks down aOPR by scoring part at each event under the season percentiles', () => {
@@ -222,7 +219,7 @@ describe('team page', () => {
 			screen.getByText((_, node) => node?.tagName === 'DT' && node.textContent === name)
 				.nextElementSibling;
 		expect(stat('Season aOPR')).toHaveTextContent('58.2');
-		expect(stat('World rank by aOPR')).toHaveTextContent('214 of 3,272');
+		expect(stat('World rank')).toHaveTextContent('214 of 3,272');
 		expect(stat('Qual record')).toHaveTextContent('5-0-0 in 1 event');
 	});
 

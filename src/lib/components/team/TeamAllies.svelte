@@ -1,9 +1,8 @@
 <script lang="ts">
-	import Brand from '#lib/ui/Brand.svelte';
 	import { matchHref } from '#lib/components/event/matches.ts';
 	import { fixed, integer, MISSING, record } from '#lib/format/index.ts';
 	import Table from '#lib/ui/Table.svelte';
-	import TeamChip from '#lib/ui/TeamChip.svelte';
+	import TeamCell from '#lib/ui/TeamCell.svelte';
 	import Term from '#lib/ui/Term.svelte';
 	import type { AllyRow } from './season-report.ts';
 
@@ -41,8 +40,9 @@
 		{#each visible as row (row.team)}
 			<tr>
 				<td class="l team">
-					<TeamChip number={row.team} href="/teams/{row.team}" />
-					{#if row.name}<span class="name"><Brand text={row.name} /></span>{/if}
+					<div class="team-name">
+						<TeamCell number={row.team} name={row.name} href="/teams/{row.team}" />
+					</div>
 				</td>
 				<td>{row.matches}</td>
 				<td>{record(row.wins, row.losses, row.ties)}</td>
@@ -79,19 +79,10 @@
 {/if}
 
 <style>
-	.team {
-		display: flex;
-		align-items: baseline;
-		gap: 8px;
-		min-width: 0;
-	}
-
-	.name {
+	.team-name {
+		max-width: 260px;
 		overflow: hidden;
-		max-width: 16em;
 		text-overflow: ellipsis;
-		white-space: nowrap;
-		color: var(--text-2);
 	}
 
 	small {
@@ -136,8 +127,8 @@
 	}
 
 	@media (max-width: 600px) {
-		.name {
-			max-width: min(7em, 22vw);
+		.team-name {
+			max-width: 38vw;
 		}
 
 		small {

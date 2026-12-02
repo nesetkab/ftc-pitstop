@@ -66,8 +66,11 @@
 		{#snippet actions()}
 			<div class="team-actions">
 				<FollowButton number={view.team.number} />
-				<Button variant="secondary" icon="compare" href="/compare?teams={view.team.number}"
-					>Compare</Button
+				<Button
+					variant="secondary"
+					icon="compare"
+					class="compare"
+					href="/compare?teams={view.team.number}">Compare</Button
 				>
 				<PitScreens number={view.team.number} />
 				<CalendarMenu
@@ -236,12 +239,15 @@
 
 	@media (max-width: 600px) {
 		.team-actions {
-			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 6px;
 		}
 
-		.team-actions > :global(*) {
-			min-width: 0;
+		.team-actions :global(:is(.btn, summary)) {
+			padding-inline: 10px;
+		}
+
+		.team-actions :global(:is(.compare, summary) > svg) {
+			display: none;
 		}
 	}
 

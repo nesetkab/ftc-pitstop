@@ -6,7 +6,6 @@
 	import { PART_LABELS } from '#lib/game/biobuzz.ts';
 	import Table from '#lib/ui/Table.svelte';
 	import type { TeamComparisonRow, TeamPartRow } from './team-view.ts';
-	import Legend from '#lib/ui/Legend.svelte';
 
 	interface Props {
 		rows: TeamPartRow[];
@@ -35,15 +34,6 @@
 			comparison.map((row) => [row.key === 'total' ? 'opr' : row.key, row.percentile] as const)
 		)
 	);
-	const best = $derived(
-		Object.fromEntries(
-			columns.map(({ key }) => {
-				const values = events.map((row) => row[key]).filter((value) => value !== null);
-				const top = values.length > 0 ? Math.max(...values) : 0;
-				return [key, events.length > 1 && top > 0 ? top : null];
-			})
-		) as Record<Part, number | null>
-	);
 </script>
 
 {#snippet line(row: TeamPartRow)}
@@ -57,13 +47,7 @@
 		</th>
 		{#each columns as column (column.key)}
 			{@const value = row[column.key]}
-			<td
-				class={{
-					nested: column.nested,
-					opt: column.opt,
-					best: row.code !== null && value !== null && value === best[column.key]
-				}}>{fixed(value)}</td
-			>
+			<td class={{ nested: column.nested, opt: column.opt }}>{fixed(value)}</td>
 		{/each}
 	</tr>
 {/snippet}
@@ -100,7 +84,6 @@
 		{/each}
 	</tbody>
 </Table>
-<Legend>Hive, flower, garden and park are part of teleop.</Legend>
 
 <style>
 	tbody th {
@@ -142,10 +125,5 @@
 	th.nested,
 	td.nested {
 		color: var(--text-2);
-	}
-
-	td.best {
-		font-weight: 600;
-		color: var(--text);
 	}
 </style>
