@@ -56,6 +56,7 @@
 	);
 
 	const best = $derived(fit.alliances[0] ?? null);
+	const crowded = $derived(fit.alliances.length > 2);
 	const pairName = (alliance: Alliance) => alliance.teams.join(' + ');
 	const averagePair = (part: FitPart) => fit.average[part] * 2;
 	const averageScore = $derived(averagePair('auto') + averagePair('teleop'));
@@ -136,14 +137,15 @@
 					<tr>
 						<th class="l pin" scope="col">Part</th>
 						{#each fit.alliances as alliance (pairName(alliance))}
-							<th scope="col" class="pair-col">
+							<th scope="col" class={{ 'pair-col': true, narrow: crowded }}>
 								{#each alliance.teams as team, index (team)}
-									{#if index > 0}<span class="join"> + </span>{/if}<span class="member">{team}</span
+									{#if index > 0}<span class="join">{' + '}</span>{/if}<span class="member"
+										>{team}</span
 									>
 								{/each}
 							</th>
 						{/each}
-						<th scope="col" class="opt">Average pair</th>
+						<th scope="col" class:opt={crowded}>Average pair</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -152,7 +154,7 @@
 						{#each fit.alliances as alliance (pairName(alliance))}
 							<td class="score">{fixed(alliance.score)}</td>
 						{/each}
-						<td class="dim opt">{fixed(averageScore)}</td>
+						<td class={{ dim: true, opt: crowded }}>{fixed(averageScore)}</td>
 					</tr>
 					{#each ROWS as row (row.part)}
 						<tr class:nested={row.nested}>
@@ -166,7 +168,7 @@
 									{/if}
 								</td>
 							{/each}
-							<td class="dim opt">{fixed(averagePair(row.part))}</td>
+							<td class={{ dim: true, opt: crowded }}>{fixed(averagePair(row.part))}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -294,6 +296,10 @@
 
 		tr.nested th.part {
 			padding-left: 12px;
+		}
+
+		.narrow {
+			width: 22%;
 		}
 
 		.pair-col .member {
