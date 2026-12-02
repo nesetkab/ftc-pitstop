@@ -13,7 +13,7 @@
 		height?: number;
 	}
 
-	let { spread, marks = [], height = 72 }: Props = $props();
+	let { spread, marks = [], height = 52 }: Props = $props();
 
 	const MAX_MARKS = 4;
 	const LABEL_ROW = 15;

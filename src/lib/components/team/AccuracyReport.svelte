@@ -167,6 +167,7 @@
 
 	p {
 		max-width: 720px;
+		font-size: 15px;
 		color: var(--text-2);
 	}
 
