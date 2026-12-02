@@ -133,7 +133,7 @@
 		height: 4px;
 		overflow: hidden;
 		border-radius: 2px;
-		background: var(--line);
+		background: var(--line-2);
 	}
 
 	.fill {
