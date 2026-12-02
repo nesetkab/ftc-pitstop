@@ -861,12 +861,23 @@
 		}
 	}
 
+	@media (max-width: 600px) {
+		.tool {
+			height: 40px;
+		}
+
+		.canvas {
+			padding: 6px;
+		}
+	}
+
 	@media (pointer: coarse) {
 		.swatch {
 			width: 30px;
 			height: 30px;
 		}
 	}
+
 	@media (pointer: coarse), (max-width: 600px) {
 		.entry {
 			font-size: 16px;

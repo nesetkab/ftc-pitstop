@@ -8,10 +8,6 @@
 	const batteries = $derived(workspace.docs.batteries);
 </script>
 
-<svelte:head>
-	<title>Batteries, team tools - PitStop</title>
-</svelte:head>
-
 <BatteryLog
 	{batteries}
 	match={workspace.docs.checklist.match}

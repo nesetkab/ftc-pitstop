@@ -120,7 +120,7 @@ describe('battery log', () => {
 
 	it('explains an empty log', () => {
 		setup([]);
-		expect(screen.getByText('No batteries yet.')).toBeInTheDocument();
+		expect(screen.getByText('Batteries you add show here.')).toBeInTheDocument();
 	});
 
 	it('shows a read only copy as text', () => {

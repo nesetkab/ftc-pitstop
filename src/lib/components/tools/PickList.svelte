@@ -418,7 +418,7 @@
 			{:else if update && !avoiding}
 				<button
 					type="button"
-					class="ctl-btn"
+					class={['ctl-btn', { plain: !entry.taken }]}
 					aria-pressed={entry.taken}
 					onclick={() => update((current) => setTaken(current, entry.team, !entry.taken))}
 				>
@@ -499,17 +499,13 @@
 {/snippet}
 
 <section class="picklist" aria-label={title} bind:this={root}>
-	{#if showTitle || share || eventShown}
-		<div class="head" class:inline={!showTitle && eventShown}>
-			{#if showTitle}
-				<h3 class="sec-title">{title}</h3>
-			{:else if eventShown}
-				{@render eventField()}
-			{/if}
-			{#if share}<div class="share-slot">{@render share()}</div>{/if}
+	{#if showTitle}
+		<div class="head">
+			<h3 class="sec-title">{title}</h3>
+			{#if share}{@render share()}{/if}
 		</div>
 	{/if}
-	{#if showTitle && eventShown}
+	{#if eventShown}
 		{@render eventField()}
 	{/if}
 	{#if eventShown && eventError}
@@ -536,11 +532,7 @@
 	{/if}
 
 	{#if list.entries.length === 0}
-		{#if update}
-			<EmptyState title="No teams yet.">Add teams in order, best first.</EmptyState>
-		{:else}
-			<EmptyState title="No teams yet." />
-		{/if}
+		<EmptyState title={update ? 'Teams you add show here, best first.' : 'No teams yet.'} />
 	{:else}
 		{#if picks.length > 0}
 			<ol class={['rows', { editable: Boolean(update) }]} bind:this={listElement}>
@@ -563,14 +555,17 @@
 				press the up or down arrow key. Tags, do not pick and remove are under More.
 			</p>
 		{/if}
-		{#if exportable ?? Boolean(update)}
+		{#if (share && !showTitle) || (exportable ?? Boolean(update))}
 			<div class="export">
-				<button type="button" class="ctl-btn" onclick={copyText}>
-					{copied ? 'Copied' : 'Copy as text'}
-				</button>
-				<button type="button" class="ctl-btn" onclick={downloadCsv}
-					><Icon name="download" size={14} />Download CSV</button
-				>
+				{#if exportable ?? Boolean(update)}
+					<button type="button" class="ctl-btn" onclick={copyText}>
+						{copied ? 'Copied' : 'Copy as text'}
+					</button>
+					<button type="button" class="ctl-btn" onclick={downloadCsv}
+						><Icon name="download" size={14} />Download CSV</button
+					>
+				{/if}
+				{#if share && !showTitle}{@render share()}{/if}
 			</div>
 		{/if}
 	{/if}
@@ -816,6 +811,11 @@
 		gap: 6px;
 	}
 
+	.more > .ctl-row {
+		padding-top: 10px;
+		border-top: 1px solid var(--line);
+	}
+
 	.gone .team b,
 	.gone .name,
 	.gone .note-text,
@@ -852,41 +852,6 @@
 	}
 
 	@container (max-width: 560px) {
-		.head.inline {
-			display: grid;
-			grid-template-columns: auto minmax(0, 1fr) auto;
-			align-items: center;
-			gap: 10px 12px;
-		}
-
-		.head.inline .event {
-			display: contents;
-		}
-
-		.head.inline .event > :nth-child(2) {
-			grid-column: 2 / -1;
-			justify-self: start;
-		}
-
-		.head.inline .event > :nth-child(3) {
-			grid-column: 1 / 3;
-			grid-row: 2;
-		}
-
-		.head.inline .share-slot,
-		.head.inline .share-slot > :global(*) {
-			display: contents;
-		}
-
-		.head.inline .share-slot :global(*) {
-			grid-column: 1 / -1;
-		}
-
-		.head.inline .share-slot :global(button) {
-			grid-column: 3;
-			grid-row: 2;
-		}
-
 		.rows,
 		.rows.editable {
 			grid-template-columns: minmax(0, 1fr);
@@ -964,6 +929,10 @@
 
 		.note-text:empty {
 			display: none;
+		}
+
+		.team b {
+			font-size: 15px;
 		}
 	}
 

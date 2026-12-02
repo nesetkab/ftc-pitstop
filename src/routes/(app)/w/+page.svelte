@@ -5,7 +5,9 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Icon, { type IconName } from '#lib/ui/Icon.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Seo from '#lib/ui/Seo.svelte';
 	import TeamInput from '#lib/ui/TeamInput.svelte';
+	import { siteTitle } from '#lib/seo.ts';
 	import { browserWorkspaces, type BrowserWorkspaces } from '#lib/workspace/browser.ts';
 	import { formatCode, normalizeCode, parseTeamNumber } from '#lib/workspace/code.ts';
 	import { readRecents, rememberRecent, type Recent } from '#lib/workspace/recents.ts';
@@ -135,10 +137,7 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Team workspace - PitStop</title>
-	<meta name="robots" content="noindex" />
-</svelte:head>
+<Seo title={siteTitle('Team workspace')} noindex />
 
 <PageHeader
 	title="Team workspace"
@@ -147,6 +146,23 @@
 		: 'Tools for your team, saved in this browser. No account needed.'}
 />
 
+{#if recents.length > 0}
+	<section class="recents" aria-labelledby="{id}-recents">
+		<h2 class="sec-title" id="{id}-recents">Workspaces on this device</h2>
+		<ul>
+			{#each recents as recent (recent.code)}
+				<li>
+					<a href="/w/{recent.code}/picklist">
+						<b>{recent.teamNumber ? `Team ${recent.teamNumber}` : 'Saved from a link'}</b>
+						<span class="code">{formatCode(recent.code)}</span>
+						<span class="where">{where(recent.kind)}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
 <div class="start">
 	<form class="part" onsubmit={create} novalidate>
 		<h2 class="sec-title">Create a workspace</h2>
@@ -154,7 +170,7 @@
 		<div class="row">
 			<TeamInput
 				id="{id}-team"
-				placeholder="14624"
+				placeholder=""
 				listLabel="Teams"
 				bind:value={team}
 				invalid={Boolean(createError)}
@@ -190,23 +206,6 @@
 		{/if}
 	</form>
 </div>
-
-{#if recents.length > 0}
-	<section class="recents" aria-labelledby="{id}-recents">
-		<h2 class="sec-title" id="{id}-recents">Workspaces on this device</h2>
-		<ul>
-			{#each recents as recent (recent.code)}
-				<li>
-					<a href="/w/{recent.code}/picklist">
-						<b>{recent.teamNumber ? `Team ${recent.teamNumber}` : 'Saved from a link'}</b>
-						<span class="code">{formatCode(recent.code)}</span>
-						<span class="where">{where(recent.kind)}</span>
-					</a>
-				</li>
-			{/each}
-		</ul>
-	</section>
-{/if}
 
 <section class="tools" aria-labelledby="{id}-tools">
 	<h2 class="visually-hidden" id="{id}-tools">In every workspace</h2>

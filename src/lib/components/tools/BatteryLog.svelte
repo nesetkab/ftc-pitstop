@@ -109,11 +109,6 @@
 </script>
 
 <section class="log" aria-label="Battery log">
-	<div class="head">
-		<h3 class="sec-title">Battery log</h3>
-		{#if share}{@render share()}{/if}
-	</div>
-
 	{#if suggested}
 		<div class="picking">
 			<b>Use next: {suggested.name}</b>
@@ -124,11 +119,7 @@
 	{/if}
 
 	{#if batteries.items.length === 0}
-		{#if update}
-			<EmptyState title="No batteries yet.">Add the batteries your team brings.</EmptyState>
-		{:else}
-			<EmptyState title="No batteries yet." />
-		{/if}
+		<EmptyState title={update ? 'Batteries you add show here.' : 'No batteries yet.'} />
 	{:else}
 		<div class="scroll">
 			<table class="t sheet">
@@ -283,6 +274,7 @@
 	{#if update}
 		<div class="foot">
 			<Button icon="plus" onclick={add}>Add battery</Button>
+			{#if share && batteries.items.length > 0}{@render share()}{/if}
 		</div>
 	{/if}
 </section>
@@ -293,14 +285,6 @@
 		gap: 12px;
 		align-content: start;
 		min-width: 0;
-	}
-
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px 16px;
 	}
 
 	.picking {
@@ -364,6 +348,13 @@
 	.number {
 		width: 74px;
 		text-align: right;
+		appearance: textfield;
+	}
+
+	.number::-webkit-inner-spin-button,
+	.number::-webkit-outer-spin-button {
+		appearance: none;
+		margin: 0;
 	}
 
 	.unit {
@@ -435,9 +426,17 @@
 		}
 
 		table.sheet td.name,
-		table.sheet td.wrap,
 		table.sheet td.actions {
 			grid-column: 1 / -1;
+		}
+
+		table.sheet td.name::before {
+			display: none;
+		}
+
+		table.sheet td.name .ctl-input,
+		table.sheet td.name b {
+			font-size: 17px;
 		}
 
 		.buttons {
@@ -447,6 +446,10 @@
 
 		.voltage {
 			justify-content: flex-start;
+		}
+
+		.number {
+			text-align: left;
 		}
 	}
 </style>

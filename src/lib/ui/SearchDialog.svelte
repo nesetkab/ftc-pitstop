@@ -232,6 +232,7 @@
 	function onClose() {
 		open = false;
 		if (restoreFocus) opener?.focus();
+		else query = '';
 		opener = null;
 		restoreFocus = true;
 	}
@@ -628,7 +629,33 @@
 		}
 	}
 
+	@media (pointer: coarse), (max-width: 600px) {
+		.option {
+			min-height: 44px;
+		}
+
+		.close {
+			width: 40px;
+			height: 40px;
+		}
+
+		.kinds button,
+		.clear {
+			min-height: 40px;
+		}
+
+		.clear {
+			margin-block: -12px;
+		}
+	}
+
 	@media (max-width: 600px) {
+		.search {
+			width: calc(100vw - 16px);
+			max-height: calc(100dvh - 16px);
+			margin-top: 8px;
+		}
+
 		.aside {
 			max-width: 38%;
 		}

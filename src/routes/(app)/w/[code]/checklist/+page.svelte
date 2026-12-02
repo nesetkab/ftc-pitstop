@@ -23,10 +23,6 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Checklist, team tools - PitStop</title>
-</svelte:head>
-
 <Checklist
 	{checklist}
 	{initials}

@@ -90,7 +90,9 @@ describe('checklist', () => {
 
 	it('offers example items on an empty list', async () => {
 		const { state } = setup(checklist());
-		expect(screen.getByText('No items yet.')).toBeInTheDocument();
+		expect(
+			screen.getByText('Steps your team runs before each match show here.')
+		).toBeInTheDocument();
 		await fireEvent.click(screen.getByRole('button', { name: 'Add example items' }));
 		expect(state.current.items.length).toBeGreaterThan(3);
 	});
