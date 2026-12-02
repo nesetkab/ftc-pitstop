@@ -188,9 +188,7 @@
 				onselect={(next) => (view = next)}
 			/>
 			<Menu label="Columns">
-				{#snippet children()}
-					<p class="menu-note">Pick the columns to show.</p>
-				{/snippet}
+				<p class="menu-note">Pick the columns to show.</p>
 			</Menu>
 			<select aria-label="Team">
 				<option>All teams</option>
