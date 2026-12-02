@@ -19,7 +19,6 @@
 	--red-tint: #fbf0ee;
 	--blue-tint: #f0f4fc;
 	--ok: #217e44;
-	--heat: 72, 72, 68;
 	--scrim: rgb(0 0 0 / 0.22);
 	color-scheme: light;
 }
@@ -45,7 +44,6 @@
 		--red-tint: rgba(255, 98, 87, 0.075);
 		--blue-tint: rgba(94, 142, 255, 0.085);
 		--ok: #3cbf6e;
-		--heat: 239, 239, 236;
 		--scrim: rgb(0 0 0 / 0.36);
 		color-scheme: dark;
 	}
@@ -71,7 +69,6 @@
 	--red-tint: rgba(255, 98, 87, 0.075);
 	--blue-tint: rgba(94, 142, 255, 0.085);
 	--ok: #3cbf6e;
-	--heat: 239, 239, 236;
 	--scrim: rgb(0 0 0 / 0.36);
 	color-scheme: dark;
 }
@@ -97,7 +94,6 @@
 	--red-tint: rgba(255, 98, 87, 0.09);
 	--blue-tint: rgba(94, 142, 255, 0.1);
 	--ok: #3cbf6e;
-	--heat: 242, 242, 239;
 	--scrim: rgb(0 0 0 / 0.36);
 	color-scheme: dark;
 }

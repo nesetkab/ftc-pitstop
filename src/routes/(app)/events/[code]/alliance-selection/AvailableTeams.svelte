@@ -94,9 +94,9 @@
 						<td class="opt"></td>
 						<td></td>
 					{:else}
-						<ProbCell p={row.winRound1} shade={false} class="opt" />
-						<ProbCell p={row.reachUpperFinal} shade={false} class="opt" />
-						<ProbCell p={row.winEvent} shade={false} />
+						<ProbCell p={row.winRound1} class="opt" />
+						<ProbCell p={row.reachUpperFinal} class="opt" />
+						<ProbCell p={row.winEvent} />
 					{/if}
 				{/if}
 				<td class="l wrap note opt">{note(row)}</td>

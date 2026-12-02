@@ -375,8 +375,8 @@
 							<td>{fixed(row.auto)}</td>
 							<td>{fixed(row.tips)}</td>
 							<td>{fixed(row.park)}</td>
-							<ProbCell p={row.round1} shade={false} />
-							<ProbCell p={row.final} shade={false} />
+							<ProbCell p={row.round1} />
+							<ProbCell p={row.final} />
 						</tr>
 					{/each}
 					<tr class="dim">
