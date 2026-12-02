@@ -25,6 +25,11 @@
 		return key ? `/events/${code}/matches/${key}` : undefined;
 	}
 
+	function gameColor(winner: number | null) {
+		if (winner === null) return undefined;
+		return winner === 0 ? 'red' : 'blue';
+	}
+
 	function place(x: number, y: number) {
 		return `--x: ${x}px; --y: ${y}px;`;
 	}
@@ -120,19 +125,26 @@
 					</colgroup>
 					<thead>
 						<tr>
-							<th scope="col"><span class="visually-hidden">Alliance</span></th>
-							{#each bracket.finals.games as game (game.label)}
-								<th scope="col" class="game">
-									<svelte:element this={game.key ? 'a' : 'span'} href={href(game.key)}>
-										{game.label}
-									</svelte:element>
-									{#if game.ifNeeded}
-										<span class="note">If needed</span>
-									{:else if !game.played && game.time !== null}
-										<span class="note">{time(game.time, timezone)}</span>
-									{/if}
-								</th>
-							{/each}
+							<th scope="colgroup" colspan={bracket.finals.games.length + 1} class="series-head">
+								<span class="games">
+									{#each bracket.finals.games as game (game.label)}
+										<span class="game">
+											<svelte:element
+												this={game.key ? 'a' : 'span'}
+												class={['label', gameColor(game.winner)]}
+												href={href(game.key)}
+											>
+												{game.label}
+											</svelte:element>
+											{#if game.ifNeeded}
+												<span class="when">If needed</span>
+											{:else if !game.played && game.time !== null}
+												<span class="when">{time(game.time, timezone)}</span>
+											{/if}
+										</span>
+									{/each}
+								</span>
+							</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -166,9 +178,8 @@
 											}
 										]}
 									>
-										{game.scores[index] ?? ''}{#if game.winner === index}<span
-												class="visually-hidden">, won</span
-											>{/if}
+										<span class="visually-hidden">{game.label} </span>{game.scores[index] ??
+											''}{#if game.winner === index}<span class="visually-hidden">, won</span>{/if}
 									</td>
 								{/each}
 							</tr>
@@ -412,28 +423,27 @@
 
 	.series thead th {
 		font-size: 12.5px;
-		font-weight: 500;
-		line-height: 16px;
+		font-weight: 400;
 		color: var(--text-2);
-		text-align: right;
+		text-align: left;
 		white-space: nowrap;
 		vertical-align: middle;
 	}
 
-	.series thead a,
-	.series thead .game > span:first-child {
-		font-weight: 600;
-		color: var(--text);
-		text-decoration: none;
+	.games {
+		display: flex;
+		gap: 16px;
 	}
 
-	.series thead a:hover {
-		text-decoration: underline;
+	.game {
+		display: flex;
+		gap: 8px;
+		align-items: baseline;
 	}
 
-	.note {
-		display: block;
-		font-weight: 400;
+	.game:only-child {
+		flex: 1;
+		justify-content: space-between;
 	}
 
 	.side {

@@ -229,11 +229,13 @@ describe('Bracket', () => {
 		show('USALATQ', bracket);
 		expect(screen.queryByRole('region', { name: 'Upper bracket' })).toBeNull();
 		const finals = screen.getByRole('region', { name: 'Finals' });
+		const head = finals.querySelector('thead th')!;
 		expect(
-			within(finals)
-				.getAllByRole('columnheader')
-				.map((cell) => cell.textContent?.trim())
-		).toEqual(['Alliance', 'F1', 'F2']);
+			within(head as HTMLElement)
+				.getAllByRole('link')
+				.map((link) => link.textContent?.trim())
+		).toEqual(['F1', 'F2']);
+		expect(head.firstElementChild?.firstElementChild).toHaveTextContent('F1');
 		expect(screen.queryByText(/won the event/)).toBeNull();
 	});
 
@@ -252,7 +254,7 @@ describe('Bracket', () => {
 		const bracket = buildBracket(bundle.alliances, bundle.matches) as BracketView;
 		show('USMISOQ', bracket);
 		const finals = screen.getByRole('region', { name: 'Finals' });
-		const m11 = within(finals).getByRole('link', { name: 'M11' }).closest('th')!;
+		const m11 = within(finals).getByRole('link', { name: 'M11' }).closest('.game')!;
 		expect(m11).toHaveTextContent(/M11\s*\d{1,2}:\d{2}\s[AP]M/);
 		expect(screen.getByText('Alliance 3 won M10, so M11 decides the event.')).toBeInTheDocument();
 	});

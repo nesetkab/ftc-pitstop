@@ -6,7 +6,6 @@ export const SIZES = {
 	head: 26,
 	row: 34,
 	finalsHead: 26,
-	notesHead: 42,
 	game: 56,
 	score: 40,
 	gapX: 32,
@@ -143,9 +142,7 @@ export function layoutBracket(bracket: BracketView): BracketLayout {
 	}
 
 	const { games, alliances } = bracket.finals;
-	const head = games.some((game) => game.ifNeeded || (!game.played && game.time !== null))
-		? SIZES.notesHead
-		: SIZES.finalsHead;
+	const head = SIZES.finalsHead;
 	const finalsWidth = box - SIZES.score + games.length * SIZES.game;
 	const finalsX = columns * step;
 	const feeders = alliances.map((side) => placed.get(side.winnerOf ?? -1));

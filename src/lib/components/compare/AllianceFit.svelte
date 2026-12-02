@@ -138,8 +138,7 @@
 						{#each fit.alliances as alliance (pairName(alliance))}
 							<th scope="col" class="pair-col">
 								{#each alliance.teams as team, index (team)}
-									{#if index > 0}<span class="join"> + </span>{/if}<span class="member"
-										>{team}</span
+									{#if index > 0}<span class="join"> + </span>{/if}<span class="member">{team}</span
 									>
 								{/each}
 							</th>
