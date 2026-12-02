@@ -1,41 +1,15 @@
 <script lang="ts">
-	import { record, shortDate } from '#lib/format/index.ts';
+	import { record } from '#lib/format/index.ts';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
-	import MatchCards, { type MatchCard } from '#lib/ui/MatchCards.svelte';
 	import Table from '#lib/ui/Table.svelte';
-	import type { Meeting, PairRecord, Tally } from './compare.ts';
+	import type { PairRecord, Tally } from './compare.ts';
 
 	interface Props {
 		pairs: PairRecord[];
-		meetings: Meeting[];
-		numbers: number[];
+		played: boolean;
 	}
 
-	let { pairs, meetings, numbers }: Props = $props();
-
-	const events = $derived.by(() => {
-		const groups: { code: string; event: string; start: string; cards: MatchCard[] }[] = [];
-		for (const meeting of meetings) {
-			const group = groups.find((entry) => entry.code === meeting.code);
-			if (group) group.cards.push(cardOf(meeting));
-			else groups.push({ ...meeting, cards: [cardOf(meeting)] });
-		}
-		return groups;
-	});
-
-	function cardOf(meeting: Meeting): MatchCard {
-		const side = (teams: number[]) =>
-			teams.map((team) => ({ team, href: `/teams/${team}`, me: numbers.includes(team) }));
-		return {
-			key: `${meeting.code}:${meeting.key}`,
-			label: meeting.label,
-			href: `/events/${meeting.code}/matches/${meeting.key}`,
-			red: side(meeting.red),
-			blue: side(meeting.blue),
-			score: { red: meeting.redScore, blue: meeting.blueScore },
-			winner: meeting.winner ?? 'tie'
-		};
-	}
+	let { pairs, played }: Props = $props();
 
 	const count = (tally: Tally) => tally.wins + tally.losses + tally.ties;
 
@@ -54,7 +28,7 @@
 	}
 </script>
 
-{#if meetings.length === 0}
+{#if !played}
 	<EmptyState title="These teams have not played in the same match this season." />
 {:else}
 	<Table>
@@ -75,7 +49,7 @@
 						{together(pair)}
 						{#if pair.best}
 							<span class="best"
-								>best score {pair.best.score} in
+								>Best score {pair.best.score} in
 								<a href="/events/{pair.best.code}/matches/{pair.best.key}">{pair.best.label}</a
 								></span
 							>
@@ -85,17 +59,6 @@
 			{/each}
 		</tbody>
 	</Table>
-	<div class="meetings">
-		{#each events as group (group.code)}
-			<section class="event">
-				<h3 class="where">
-					<a href="/events/{group.code}">{group.event}</a>
-					<span class="date">{shortDate(group.start)}</span>
-				</h3>
-				<MatchCards items={group.cards} label="Matches at {group.event}" />
-			</section>
-		{/each}
-	</div>
 {/if}
 
 <style>
@@ -124,32 +87,6 @@
 		font-weight: 600;
 		color: var(--text);
 		font-variant-numeric: tabular-nums;
-	}
-
-	.meetings {
-		display: grid;
-		gap: 18px;
-	}
-
-	.event {
-		display: grid;
-		gap: 6px;
-	}
-
-	.where {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 2px 10px;
-		margin: 0;
-		font-size: 14px;
-		font-weight: 600;
-	}
-
-	.date {
-		font-size: 12.5px;
-		font-weight: 400;
-		color: var(--text-3);
 	}
 
 	@media (max-width: 600px) {
