@@ -35,6 +35,12 @@
 			{ part: 'tips', label: PART_LABELS.tips, term: oprTerm(PART_LABELS.tips), count: true }
 		];
 
+	const CHANCES = ['swarm', 'pollinator1', 'pollinator2'] as const;
+
+	function chanceClass(p: number | null | undefined) {
+		return p != null && p >= 0.5 ? 'chance likely' : 'chance';
+	}
+
 	const best = $derived(fit.alliances[0] ?? null);
 	const pairName = (alliance: Alliance) => alliance.teams.join(' + ');
 	const averagePair = (part: FitPart) => fit.average[part] * 2;
@@ -64,11 +70,21 @@
 					>
 					<thead>
 						<tr>
+							<td class="pin"></td>
+							<td></td>
+							<td></td>
+							<th colspan="2" scope="colgroup" class="group">Pollinator</th>
+						</tr>
+						<tr>
 							<th class="l pin" scope="col">Alliance</th>
 							<th scope="col"><Term label="Score" term="Pred." /></th>
 							<th scope="col"><Term label="Swarm" /></th>
-							<th scope="col"><Term label="Pollinator 1" term="Poll. 1" /></th>
-							<th scope="col"><Term label="Pollinator 2" term="Poll. 2" /></th>
+							<th scope="col">
+								<span class="visually-hidden">Pollinator </span><Term label="1" term="Poll. 1" />
+							</th>
+							<th scope="col">
+								<span class="visually-hidden">Pollinator </span><Term label="2" term="Poll. 2" />
+							</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -76,9 +92,13 @@
 							<tr>
 								<th class="l pin pair" scope="row">{pairName(alliance)}</th>
 								<td class="score">{integer(alliance.score)}</td>
-								<ProbCell p={alliance.chances.swarm} />
-								<ProbCell p={alliance.chances.pollinator1} />
-								<ProbCell p={alliance.chances.pollinator2} />
+								{#each CHANCES as key (key)}
+									<ProbCell
+										p={alliance.chances[key]}
+										shade={false}
+										class={chanceClass(alliance.chances[key])}
+									/>
+								{/each}
 							</tr>
 						{/each}
 					</tbody>
@@ -200,6 +220,15 @@
 	}
 
 	.score {
+		font-weight: 600;
+	}
+
+	.wrap :global(td.chance) {
+		color: var(--text-2);
+	}
+
+	.wrap :global(td.likely) {
+		color: var(--text);
 		font-weight: 600;
 	}
 

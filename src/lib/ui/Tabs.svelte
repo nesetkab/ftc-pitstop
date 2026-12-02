@@ -272,7 +272,12 @@
 
 	@media (max-width: 600px) {
 		.tabs {
-			gap: 20px;
+			flex-wrap: wrap;
+			gap: 0 20px;
+			padding-right: 2px;
+			overflow: visible;
+			mask-image: none;
+			animation: none;
 		}
 	}
 </style>
