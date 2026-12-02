@@ -34,8 +34,11 @@ function clamp(value: number): number {
 }
 
 export function clientToField(box: Box, clientX: number, clientY: number): Point {
-	const x = VIEW_START + ((clientX - box.left) / (box.width || VIEW_SIZE)) * VIEW_SIZE;
-	const y = VIEW_START + ((clientY - box.top) / (box.height || VIEW_SIZE)) * VIEW_SIZE;
+	const sized = box.width > 0 && box.height > 0;
+	const x = sized
+		? VIEW_START + ((clientX - box.left) / box.width) * VIEW_SIZE
+		: clientX - box.left;
+	const y = sized ? VIEW_START + ((clientY - box.top) / box.height) * VIEW_SIZE : clientY - box.top;
 	return { x: round1(clamp(x)), y: round1(clamp(y)) };
 }
 
