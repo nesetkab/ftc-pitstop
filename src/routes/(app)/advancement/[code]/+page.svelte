@@ -44,21 +44,13 @@
 	});
 	const tracked = $derived(new Set(data.tracked));
 	const groups = $derived.by(() => {
-		const byEvent = new Map<
-			string,
-			{ event: string; name: string; date: string; teams: AdvancedTeam[] }
-		>();
+		const list: { event: string; name: string; date: string; teams: AdvancedTeam[] }[] = [];
 		for (const team of champ.teams) {
-			const group = byEvent.get(team.event) ?? {
-				event: team.event,
-				name: team.eventName,
-				date: team.date,
-				teams: []
-			};
-			group.teams.push(team);
-			byEvent.set(team.event, group);
+			const group = list.find((entry) => entry.event === team.event);
+			if (group) group.teams.push(team);
+			else list.push({ event: team.event, name: team.eventName, date: team.date, teams: [team] });
 		}
-		return [...byEvent.values()];
+		return list;
 	});
 
 	function why(team: AdvancedTeam): string {
