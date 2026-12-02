@@ -337,8 +337,12 @@
 						onclick={() => (briefOpen = !briefOpen)}
 					>
 						<span>Match brief</span>
-						<span class="muted">{briefOpen ? 'Hide' : `${brief.label} partners and opponents`}</span
-						>
+						<span class="hint">
+							<span class="muted"
+								>{briefOpen ? 'Hide' : `${brief.label} partners and opponents`}</span
+							>
+							<span class={['chevron', { open: briefOpen }]}><Icon name="next" size={14} /></span>
+						</span>
 					</button>
 					<div id="match-brief" hidden={!briefOpen}>
 						{#if briefOpen && BriefPanel}
@@ -648,7 +652,7 @@
 
 	.brief-toggle {
 		display: flex;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
 		gap: 12px;
 		width: 100%;
@@ -662,6 +666,24 @@
 		font-size: 15px;
 		font-weight: 600;
 		text-align: left;
+	}
+
+	.hint {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+	}
+
+	.chevron {
+		display: inline-flex;
+		flex: none;
+		color: var(--text-2);
+		rotate: 90deg;
+	}
+
+	.chevron.open {
+		rotate: -90deg;
 	}
 
 	.brief-toggle .muted {
