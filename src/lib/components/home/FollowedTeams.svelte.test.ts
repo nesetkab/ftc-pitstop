@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { followedBundle, match, ranking } from '#lib/components/team/fixtures.ts';
 import { FOLLOW_KEY, follows } from '#lib/components/follow/follow.svelte.ts';
 import { liveFeed, type FollowedTeam } from './followed.ts';
-import FollowedTeams from './FollowedTeams.svelte';
+import FollowedTeams from './FollowedTeams.test.svelte';
 
 const responses = new Map<string, unknown>();
 const requested: string[] = [];
@@ -95,7 +95,7 @@ describe('followed teams', () => {
 			await screen.findByRole('searchbox', { name: 'Team number or name' })
 		).toBeInTheDocument();
 		expect(
-			screen.getByText('Teams you follow show here with their next match and rank.')
+			screen.getByText('Followed teams show at the top with their next match and rank.')
 		).toBeInTheDocument();
 		expect(requested).toEqual([]);
 	});

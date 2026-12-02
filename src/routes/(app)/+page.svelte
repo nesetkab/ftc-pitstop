@@ -36,18 +36,8 @@
 <h1 class="visually-hidden">PitStop</h1>
 
 <div class="home">
-	<div class="top">
-		<div class="start">
-			<Intro />
-			<FollowedTeams />
-		</div>
-		<PitDisplayLink />
-		{#if data.record}
-			<div class="record">
-				<WorldRecord record={data.record} />
-			</div>
-		{/if}
-	</div>
+	<Intro />
+	<FollowedTeams view="teams" />
 
 	<section aria-labelledby="today-title">
 		<div class="head">
@@ -89,6 +79,14 @@
 			/>
 		{/if}
 	</section>
+
+	<div class="tools">
+		<FollowedTeams view="finder" />
+		<PitDisplayLink />
+		{#if data.record}
+			<WorldRecord record={data.record} />
+		{/if}
+	</div>
 </div>
 
 <style>
@@ -96,34 +94,6 @@
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-section);
-	}
-
-	.top {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-section);
-		align-items: start;
-	}
-
-	.start {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-section);
-	}
-
-	@media (min-width: 900px) {
-		.top {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
-			column-gap: 72px;
-		}
-
-		.start {
-			grid-row: span 2;
-		}
-
-		.record {
-			grid-column: 2;
-		}
 	}
 
 	section {
@@ -150,14 +120,13 @@
 		color: var(--text);
 	}
 
-	@media (max-width: 899px) {
-		.top {
-			display: contents;
-		}
-
-		.top > :global(#pit) {
-			order: 1;
-		}
+	.tools {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+		gap: var(--space-section) 56px;
+		align-items: start;
+		padding-top: var(--space-section);
+		border-top: 1px solid var(--line);
 	}
 
 	@media (pointer: coarse) {
