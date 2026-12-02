@@ -20,7 +20,7 @@
 			<th class="l opt" scope="col">Date</th>
 			<th class="opt" scope="col">Teams</th>
 			<th class="l" scope="col">Outlook</th>
-			<th class="l" scope="col"><span class="visually-hidden">Scouting report</span></th>
+			<th scope="col"><span class="visually-hidden">Scouting report</span></th>
 		</tr>
 	</thead>
 	<tbody>
@@ -33,7 +33,7 @@
 				<td class="l opt">{shortRange(row.start, row.end)}</td>
 				<td class="opt">{row.registered === null ? MISSING : integer(row.registered)}</td>
 				<td class={['l wrap', { muted: row.kind === 'none' }]}>{row.outlook}</td>
-				<td class="l"><a href="/events/{row.code}/teams/{team}">Report</a></td>
+				<td><a class="report" href="/events/{row.code}/teams/{team}">Report</a></td>
 			</tr>
 		{/each}
 	</tbody>
@@ -48,5 +48,17 @@
 		font-size: 12px;
 		font-weight: 600;
 		color: var(--text-2);
+	}
+
+	.report {
+		color: var(--text-2);
+		text-decoration: underline;
+		text-decoration-color: var(--line-2);
+		text-underline-offset: 3px;
+	}
+
+	.report:hover {
+		color: var(--text);
+		text-decoration-color: currentColor;
 	}
 </style>

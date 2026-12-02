@@ -152,18 +152,13 @@
 	.outcome {
 		display: inline-block;
 		width: 1.6em;
-		border-radius: var(--radius-chip);
 		font-weight: 600;
 		text-align: center;
 	}
 
-	.outcome.win {
-		background: var(--accent-wash);
-		color: var(--accent);
-	}
-
 	.outcome.loss,
 	.outcome.tie {
+		font-weight: 500;
 		color: var(--text-3);
 	}
 </style>
