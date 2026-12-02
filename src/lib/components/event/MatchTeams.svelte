@@ -28,7 +28,17 @@
 	const rated = $derived(ratings ? new Map(ratings.map((rating) => [rating.team, rating])) : null);
 	const rows = $derived(
 		(['red', 'blue'] as const).flatMap((color) =>
-			match[color].map((entry) => ({ color, team: entry.team, surrogate: entry.surrogate }))
+			match[color].map((entry) => ({
+				color,
+				team: entry.team,
+				note: entry.noShow
+					? 'no show'
+					: entry.dq
+						? 'disqualified'
+						: entry.surrogate
+							? 'surrogate'
+							: null
+			}))
 		)
 	);
 </script>
@@ -70,8 +80,8 @@
 						name={names.get(row.team)}
 						href={teamHref(row.team, eventCode)}
 					/>
-					{#if row.surrogate}
-						<span class="faint surrogate">surrogate</span>
+					{#if row.note}
+						<span class="faint surrogate">{row.note}</span>
 					{/if}
 				</td>
 				{#if rated}
