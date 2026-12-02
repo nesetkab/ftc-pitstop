@@ -8,11 +8,11 @@
 
 	let { flowers }: Props = $props();
 
-	const LABELS: Record<keyof Flowers, string> = {
-		red: 'Red alliance flower',
-		blue: 'Blue alliance flower',
-		scoring: 'Scoring flower',
-		audience: 'Audience flower'
+	const NAMES: Record<keyof Flowers, string> = {
+		red: 'Red alliance',
+		blue: 'Blue alliance',
+		scoring: 'Scoring',
+		audience: 'Audience'
 	};
 
 	const ELEMENTS: Record<FlowerElement, string> = {
@@ -20,6 +20,12 @@
 		blue: 'blue nectar',
 		pollen: 'pollen'
 	};
+
+	const KEY: { element: FlowerElement; label: string }[] = [
+		{ element: 'red', label: 'Red nectar' },
+		{ element: 'blue', label: 'Blue nectar' },
+		{ element: 'pollen', label: 'Pollen' }
+	];
 
 	const height = $derived(Math.max(3, ...FLOWER_NAMES.map((name) => flowers[name].length)));
 
@@ -37,57 +43,74 @@
 	}
 </script>
 
-<ul class="flowers">
-	{#each FLOWER_NAMES as name (name)}
-		{@const stack = flowers[name]}
-		{@const bottom = bottomNectar(stack)}
-		<li>
-			<div class="stack" role="img" aria-label="{LABELS[name]}. {describe(stack)}.">
-				{#each { length: height } as _, index (index)}
-					<span class={['ball', stack[index] ?? 'none']}></span>
-				{/each}
-			</div>
-			<span class="name">{LABELS[name]}</span>
-			<span class={['owner', flowerOwner(stack)]}>
-				{#if bottom && bottom !== flowerOwner(stack)}
-					{owner(stack)} on top, {bottom} at the bottom
-				{:else}
-					{owner(stack)}
-				{/if}
-			</span>
-		</li>
-	{/each}
-</ul>
+<div class="wrap">
+	<ul class="flowers">
+		{#each FLOWER_NAMES as name (name)}
+			{@const stack = flowers[name]}
+			{@const top = flowerOwner(stack)}
+			{@const bottom = bottomNectar(stack)}
+			<li>
+				<div class="stack" role="img" aria-label="{NAMES[name]} flower. {describe(stack)}.">
+					{#each { length: height } as _, index (index)}
+						<span class={['ball', stack[index] ?? 'none']}></span>
+					{/each}
+				</div>
+				<span class="name">{NAMES[name]}</span>
+				<span class={['owner', top]}>
+					{#if bottom && bottom !== top}
+						{owner(stack)} on top, {bottom} at the bottom
+					{:else}
+						{owner(stack)}
+					{/if}
+				</span>
+			</li>
+		{/each}
+	</ul>
+	<ul class="key" aria-hidden="true">
+		{#each KEY as item (item.element)}
+			<li><span class={['ball', item.element]}></span>{item.label}</li>
+		{/each}
+	</ul>
+</div>
 
 <style>
+	.wrap {
+		display: grid;
+		gap: 14px;
+		container-type: inline-size;
+	}
+
 	.flowers {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 16px;
+		gap: 16px 12px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	li {
+	.flowers li {
 		display: grid;
 		justify-items: center;
-		gap: 4px;
-		text-align: center;
+		align-content: start;
+		gap: 2px;
 		min-width: 0;
+		text-align: center;
 	}
 
 	.stack {
 		display: flex;
 		flex-direction: column-reverse;
-		gap: 3px;
-		padding: 4px 10px 6px;
-		border-bottom: 2px solid var(--line-2);
+		gap: 4px;
+		margin-bottom: 6px;
+		padding: 0 14px 6px;
+		border-bottom: 2px solid var(--text-3);
 	}
 
 	.ball {
-		width: 14px;
-		height: 14px;
+		display: block;
+		width: 18px;
+		height: 18px;
 		border-radius: 50%;
 	}
 
@@ -100,23 +123,23 @@
 	}
 
 	.ball.pollen {
-		background: var(--surface);
-		box-shadow: inset 0 0 0 1.5px var(--text-3);
+		box-shadow: inset 0 0 0 3px var(--text-2);
 	}
 
 	.ball.none {
-		box-shadow: inset 0 0 0 1px var(--line);
+		box-shadow: inset 0 0 0 1px var(--line-2);
 	}
 
 	.name {
-		font-size: 13px;
-		color: var(--text-2);
+		font-size: 13.5px;
+		font-weight: 500;
 		line-height: 1.3;
 	}
 
 	.owner {
 		font-size: 13px;
-		color: var(--text-3);
+		line-height: 1.3;
+		color: var(--text-2);
 	}
 
 	.owner.red {
@@ -127,7 +150,34 @@
 		color: var(--blue);
 	}
 
-	@media (max-width: 480px) {
+	.key {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 6px 18px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 13px;
+		color: var(--text-2);
+	}
+
+	.key li {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.key .ball {
+		width: 12px;
+		height: 12px;
+	}
+
+	.key .ball.pollen {
+		box-shadow: inset 0 0 0 2.5px var(--text-2);
+	}
+
+	@container (max-width: 340px) {
 		.flowers {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}

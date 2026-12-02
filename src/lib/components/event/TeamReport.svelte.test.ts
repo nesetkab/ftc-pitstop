@@ -33,10 +33,14 @@ describe('TeamReport', () => {
 		});
 		expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(String(team));
 		expect(screen.getByLabelText('Takeaways')).toHaveTextContent(`${report.takeaways[0]}.`);
-		expect(screen.getByRole('img', { name: /Alliance score by match/ })).toBeInTheDocument();
+		const strip = screen.getByRole('list', { name: 'Alliance score by match' });
+		const first = report.played[0];
+		expect(within(strip).getAllByRole('link')).toHaveLength(report.played.length);
+		expect(
+			within(strip).getByRole('link', { name: new RegExp(`^${first.label}, `) })
+		).toHaveAttribute('href', `/events/${event.event.code}/matches/${first.key}`);
 		const next = screen.getByRole('heading', { name: 'Remaining matches' }).closest('section')!;
-		const first = report.upcoming[0];
-		const partner = first.partners[0];
+		const partner = report.upcoming[0].partners[0];
 		expect(within(next).getByRole('link', { name: String(partner) })).toHaveAttribute(
 			'href',
 			`/events/${event.event.code}/teams/${partner}`

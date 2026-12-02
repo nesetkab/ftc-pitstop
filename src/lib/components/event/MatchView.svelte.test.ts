@@ -28,9 +28,9 @@ describe('MatchView after the match', () => {
 		render(MatchView, { props: { bundle, match: q26 } });
 		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Qualification 26');
 		expect(screen.getByText(/^Played at 1:57/)).toBeInTheDocument();
-		const score = screen.getByRole('table', { name: 'Final score' });
-		expect(score).toHaveTextContent('75');
-		expect(score).toHaveTextContent('64');
+		const score = screen.getByRole('region', { name: 'Final score' });
+		expect(score).toHaveTextContent('Red, 75, winner');
+		expect(score).toHaveTextContent('Blue, 64');
 		const breakdown = screen.getByRole('table', { name: 'Score breakdown' });
 		expect(row(breakdown, 'Auto')).toEqual(['', '11', '', '28']);
 		expect(row(breakdown, 'Leave')).toEqual(['2', '6', '1', '3']);
@@ -59,14 +59,12 @@ describe('MatchView after the match', () => {
 		);
 	});
 
-	it('puts the prediction next to the result when analysis is present', () => {
+	it('puts the prediction under the result when analysis is present', () => {
 		render(MatchView, { props: { bundle, match: q26, analysis: fakeAnalysis(bundle) } });
-		const score = screen.getByRole('table', { name: 'Final score' });
-		expect(
-			within(score)
-				.getAllByRole('columnheader')
-				.map((cell) => cell.textContent)
-		).toEqual(['Alliance', 'Teams', 'Score', 'Predicted', 'Win chance']);
+		const score = screen.getByRole('region', { name: 'Final score' });
+		expect(score).toHaveTextContent(
+			/(Red|Blue) (was predicted to win \d+ to \d+, with|had) an? [\d<>]+% chance/
+		);
 		const points = screen.getByRole('table', { name: 'Ranking points' });
 		expect(within(points).getAllByText('Chance')).toHaveLength(2);
 	});
@@ -86,9 +84,14 @@ describe('MatchView after the match', () => {
 	it('leaves ranking points off playoff matches', () => {
 		const final = bundle.matches.find((match) => match.key === 'p10') as Match;
 		render(MatchView, { props: { bundle, match: final, analysis: fakeAnalysis(bundle) } });
-		expect(screen.getByRole('table', { name: 'Final score' })).toBeInTheDocument();
+		expect(screen.getByRole('region', { name: 'Final score' })).toBeInTheDocument();
 		expect(screen.queryByRole('table', { name: 'Ranking points' })).toBeNull();
 		expect(screen.queryByRole('heading', { name: /Ranking point/ })).toBeNull();
+	});
+
+	it('leaves the flowers out when none were built', () => {
+		render(MatchBreakdown, { props: { result: q26.result! } });
+		expect(screen.queryByRole('heading', { name: /Flowers/ })).toBeNull();
 	});
 
 	it('draws each flower stack from the bottom up', () => {
@@ -103,6 +106,7 @@ describe('MatchView after the match', () => {
 			})
 		).toBeInTheDocument();
 		expect(screen.getByText('Blue on top, red at the bottom')).toBeInTheDocument();
+		expect(screen.getByRole('img', { name: 'Blue alliance flower. Empty.' })).toBeInTheDocument();
 		expect(screen.getByText('Pollen only')).toBeInTheDocument();
 		expect(screen.getAllByText('Empty')).toHaveLength(2);
 	});
@@ -133,11 +137,12 @@ describe('MatchView before the match', () => {
 			}
 		});
 		expect(
-			screen.getByText(/Scheduled for 1:58 PM\. Expected around 2:01 PM\. Not played yet\./)
+			screen.getByText(/^Scheduled for 1:58 PM\. Expected around 2:01 PM\.$/)
 		).toBeInTheDocument();
-		const prediction = screen.getByRole('table', { name: 'Q26 prediction' });
-		expect(prediction).toHaveTextContent('Win chance');
+		const prediction = screen.getByRole('region', { name: 'Q26 prediction' });
+		expect(prediction).toHaveTextContent(/(Red|Blue) has an? [\d<>]+% chance to win\./);
 		expect(prediction).toHaveTextContent('Predicted');
+		expect(within(prediction).getByRole('link', { name: /^14624/ })).toHaveClass('me');
 		expect(screen.getByRole('heading', { name: 'Ranking point chances' })).toBeInTheDocument();
 		expect(screen.getByText('Expected RP')).toBeInTheDocument();
 		const teams = screen.getByRole('table', { name: 'Teams in this match' });
@@ -145,7 +150,7 @@ describe('MatchView before the match', () => {
 			within(teams)
 				.getAllByRole('columnheader')
 				.map((cell) => cell.textContent)
-		).toEqual(['Team', 'Alliance', 'aOPR', 'Auto', 'Hive', 'Park', 'Avg tips', 'Matches']);
+		).toEqual(['Team', 'aOPR', 'Auto', 'Hive', 'Park', 'Avg tips', 'Matches']);
 		const stakes = screen.getByRole('table', { name: 'Chance to finish in the top 6' });
 		expect(within(stakes).getAllByRole('row')).toHaveLength(5);
 		expect(stakes).toHaveTextContent('If they win');
@@ -154,16 +159,17 @@ describe('MatchView before the match', () => {
 	it('leaves out the stakes at league meets, which have no alliance selection', () => {
 		const meet = { ...upcoming, event: { ...upcoming.event, type: 'LeagueMeet' as const } };
 		render(MatchView, { props: { bundle: meet, match, analysis: fakeAnalysis(meet) } });
-		expect(screen.queryByRole('heading', { name: "What's at stake" })).toBeNull();
+		expect(screen.queryByRole('heading', { name: /Chance to finish/ })).toBeNull();
 	});
 
 	it('hides predictions without analysis', () => {
 		render(MatchView, { props: { bundle: upcoming, match } });
-		expect(screen.getByText('Scheduled for 1:58 PM. Not played yet.')).toBeInTheDocument();
-		expect(screen.queryByText(/Win chance/)).toBeNull();
+		expect(screen.getByText('Scheduled for 1:58 PM.')).toBeInTheDocument();
+		expect(screen.queryByText(/chance to win/)).toBeNull();
+		expect(screen.queryByText('Predicted')).toBeNull();
 		expect(screen.queryByRole('heading', { name: /Ranking point/ })).toBeNull();
 		const teams = screen.getByRole('table', { name: 'Teams in this match' });
 		expect(teams).toHaveTextContent('Rank');
-		expect(screen.getByRole('table', { name: 'Alliances' })).toHaveTextContent('25620');
+		expect(screen.getByRole('region', { name: 'Alliances' })).toHaveTextContent('25620');
 	});
 });

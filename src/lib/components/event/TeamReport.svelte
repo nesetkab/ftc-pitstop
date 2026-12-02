@@ -1,6 +1,11 @@
 <script lang="ts">
 	import Brand from '#lib/ui/Brand.svelte';
-	import type { ReportPart, TeamReport, UpcomingMatch } from '#lib/components/event/report.ts';
+	import type {
+		ReportPart,
+		RpKey,
+		TeamReport,
+		UpcomingMatch
+	} from '#lib/components/event/report.ts';
 	import { matchHref } from '#lib/components/event/matches.ts';
 	import { fixed, integer, MISSING, ordinal, pct, record, time } from '#lib/format/index.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -31,6 +36,12 @@
 		garden: 'Garden aOPR',
 		park: 'Park aOPR',
 		tips: 'Tips aOPR'
+	};
+
+	const RP_TERMS: Record<RpKey, string> = {
+		swarm: 'Swarm',
+		pollinator1: 'Poll. 1',
+		pollinator2: 'Poll. 2'
 	};
 
 	const base = $derived(`/events/${code}`);
@@ -215,11 +226,6 @@
 						</tbody>
 					</Table>
 				{/if}
-				{#if expected}
-					<p class={['note', { 'screen-only': compact }]}>
-						Expected values come from season form before this event.
-					</p>
-				{/if}
 			</section>
 		{/if}
 
@@ -249,61 +255,8 @@
 							<span class="faint">{report.spread.worst.label}</span>
 						</dd>
 					</div>
-				</dl>
-				<ScoreStrip
-					{code}
-					matches={report.played}
-					scale={report.scale}
-					average={report.eventAverage}
-				/>
-				<p class={['note', { 'screen-only': compact }]}>
-					Faded bars are losses. The dashed line is the event average.
-				</p>
-			{:else}
-				<p class="muted">
-					{report.eventStarted ? 'No matches played here.' : 'No matches played yet.'}
-				</p>
-			{/if}
-		</section>
-
-		{#if report.rp || (report.trend && !compact)}
-			<section class="habits" aria-labelledby="rp-{report.team}">
-				{#if report.rp}
-					<h3 class="sec-title" id="rp-{report.team}">Ranking points</h3>
-					<table class="t rp">
-						<thead>
-							<tr>
-								<th class="l" scope="col"><span class="visually-hidden">Ranking point</span></th>
-								<th scope="col">Earned</th>
-								<th scope="col">Rate</th>
-								<th scope="col">Event</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each report.rp.habits as habit (habit.key)}
-								<tr>
-									<th class="l row" scope="row"
-										><Term
-											label={habit.label}
-											term={habit.key === 'swarm'
-												? 'Swarm'
-												: habit.key === 'pollinator1'
-													? 'Poll. 1'
-													: 'Poll. 2'}
-										/></th
-									>
-									<td>{habit.earned} <span class="faint">of {report.rp.played}</span></td>
-									<td class="strong">{share(habit.earned, report.rp.played)}</td>
-									<td class="muted">{rate(habit.event)}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				{/if}
-				{#if report.trend && !compact}
-					<h3 class="sec-title trend-title">Trend</h3>
-					<dl class="stats">
-						<div>
+					{#if report.trend && !compact}
+						<div class="trend">
 							<dt>First {report.trend.firstCount}</dt>
 							<dd>{integer(report.trend.first)}</dd>
 						</div>
@@ -311,15 +264,47 @@
 							<dt>Last {report.trend.secondCount}</dt>
 							<dd>{integer(report.trend.second)}</dd>
 						</div>
-						{#if report.trend.recent}
-							<div>
-								<dt>Last 3</dt>
-								<dd>{integer(report.trend.recent.average)}</dd>
-							</div>
-						{/if}
-					</dl>
-					<p class="note">Each number is an average alliance score.</p>
-				{/if}
+					{/if}
+				</dl>
+				<ScoreStrip
+					{code}
+					matches={report.played}
+					scale={report.scale}
+					average={report.eventAverage}
+					{compact}
+				/>
+			{:else}
+				<p class="muted">
+					{report.eventStarted ? 'No matches played here.' : 'No matches played yet.'}
+				</p>
+			{/if}
+		</section>
+
+		{#if report.rp}
+			<section class="habits" aria-labelledby="rp-{report.team}">
+				<h3 class="sec-title" id="rp-{report.team}">Ranking points</h3>
+				<table class="t rp">
+					<thead>
+						<tr>
+							<th class="l" scope="col"><span class="visually-hidden">Ranking point</span></th>
+							<th scope="col">Earned</th>
+							<th scope="col">Rate</th>
+							<th scope="col">Event avg</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each report.rp.habits as habit (habit.key)}
+							<tr>
+								<th class="l row" scope="row"
+									><Term label={habit.label} term={RP_TERMS[habit.key]} /></th
+								>
+								<td>{habit.earned} <span class="faint">of {report.rp.played}</span></td>
+								<td class="strong">{share(habit.earned, report.rp.played)}</td>
+								<td class="muted">{rate(habit.event)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
 			</section>
 		{/if}
 
@@ -408,9 +393,14 @@
 
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-		gap: 28px 40px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 36px 48px;
 		align-items: start;
+	}
+
+	.report:not(.compact) .consistency {
+		grid-column: 1 / -1;
+		order: -1;
 	}
 
 	section {
@@ -465,8 +455,9 @@
 		font-weight: 400;
 	}
 
-	.trend-title {
-		margin-top: 12px;
+	.stats .trend {
+		padding-left: 28px;
+		border-left: 1px solid var(--line);
 	}
 
 	.chance {
@@ -532,9 +523,26 @@
 		}
 	}
 
+	@media screen and (max-width: 860px) {
+		.report:not(.compact) .grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
 	@media (max-width: 600px) {
 		.actions {
 			width: 100%;
+		}
+
+		.report:not(.compact) .stats {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 12px 16px;
+		}
+
+		.stats .trend {
+			padding-left: 0;
+			border-left: 0;
 		}
 
 		th.row {
@@ -573,27 +581,14 @@
 			font-size: 11px;
 		}
 
-		.compact :global(svg.strip) {
-			width: auto;
-			height: 76px;
-		}
-
 		.grid {
 			grid-template-columns: 1fr 1fr;
 			gap: 10px 24px;
 		}
 
-		.parts {
-			grid-row: span 2;
-		}
-
 		.compact .grid {
 			grid-template-columns: 1.1fr 1fr 0.9fr;
 			gap: 8px 20px;
-		}
-
-		.screen-only {
-			display: none;
 		}
 
 		.report.compact :global(table.t td),

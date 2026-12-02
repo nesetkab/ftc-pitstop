@@ -6,16 +6,13 @@
 	import type { EventBundle, Match } from '#lib/types.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
-	import PredictionCard from '#lib/ui/PredictionCard.svelte';
-	import AveragePoints from './AveragePoints.svelte';
-	import { pointAverages } from './averages.ts';
 	import { isMultiDay, weekday } from './dates.ts';
 	import MatchBreakdown from './MatchBreakdown.svelte';
 	import MatchImpact from './MatchImpact.svelte';
 	import MatchScoreCard from './MatchScoreCard.svelte';
 	import MatchStakes from './MatchStakes.svelte';
 	import MatchTeams from './MatchTeams.svelte';
-	import { hasTeam, matchHref, neighbors, teamNumbers, titleOf } from './matches.ts';
+	import { matchHref, neighbors, teamNumbers, titleOf } from './matches.ts';
 	import RpChances from './RpChances.svelte';
 	import { matchStakes } from './stakes.ts';
 	import { localRankings, rankShifts, type OprShift } from './standings.ts';
@@ -36,11 +33,8 @@
 	const expected = $derived(
 		match.result ? null : (analysis?.timing.matches[match.key]?.expectedStart ?? null)
 	);
-	const names = $derived(new Map(bundle.teams.map((team) => [team.number, team.name])));
 	const around = $derived(neighbors(bundle.matches, match.key));
-	const averages = $derived(pointAverages(bundle.matches));
 	const multiDay = $derived(isMultiDay(bundle.event));
-	const mine = $derived([...followed].find((team) => hasTeam(match, team)));
 	const ranks = $derived(
 		match.result && match.level === 'qual' && localRankings(bundle.matches, bundle.rankings)
 			? rankShifts(bundle.matches, match.key)
@@ -69,18 +63,12 @@
 		} else {
 			if (match.scheduledTime !== null) parts.push(`Scheduled for ${at(match.scheduledTime)}.`);
 			if (expected !== null) parts.push(`Expected around ${at(expected)}.`);
-			parts.push('Not played yet.');
+			if (parts.length === 0) parts.push('Not played yet.');
 		}
 		return parts.join(' ');
 	});
 
-	function side(color: 'red' | 'blue') {
-		return {
-			teams: teamNumbers(match, color).map((number) => ({ number, name: names.get(number) })),
-			win: forecast?.[color].win ?? null,
-			score: forecast?.[color].score ?? null
-		};
-	}
+	const showRp = $derived(match.level === 'qual' && (forecast !== null || match.result !== null));
 </script>
 
 <PageHeader title={titleOf(match)} {meta}>
@@ -88,53 +76,49 @@
 		{#if around.previous}
 			<Button
 				variant="secondary"
+				icon="prev"
 				href={matchHref(code, around.previous)}
 				aria-label="Previous match, {around.previous.label}"
 			>
-				← {around.previous.label}
+				{around.previous.label}
 			</Button>
 		{/if}
 		{#if around.next}
 			<Button
 				variant="secondary"
+				iconEnd="next"
 				href={matchHref(code, around.next)}
 				aria-label="Next match, {around.next.label}"
 			>
-				{around.next.label} →
+				{around.next.label}
 			</Button>
 		{/if}
 	{/snippet}
 </PageHeader>
 
 <div class="layout">
-	<div class="panel wide">
-		{#if !match.result && forecast}
-			<PredictionCard
-				red={side('red')}
-				blue={side('blue')}
-				me={mine}
-				caption="{match.label} prediction"
-			/>
-		{:else}
-			<MatchScoreCard {match} teams={bundle.teams} {forecast} {followed} />
-		{/if}
-		<p class="simulate"><a href={simulate}>Simulate with different teams</a></p>
+	<div class="column">
+		<MatchScoreCard {match} teams={bundle.teams} {forecast} {followed} eventCode={code}>
+			{#snippet extra()}
+				<a class="simulate" href={simulate}>Simulate with different teams</a>
+			{/snippet}
+		</MatchScoreCard>
 
 		{#if match.result && (ranks || oprShifts)}
-			<div class="panel">
+			<section class="panel">
 				<h2 class="sec-title">What this match changed</h2>
-				<MatchImpact {match} teams={bundle.teams} {ranks} oprs={oprShifts} {followed} />
-			</div>
+				<MatchImpact
+					{match}
+					teams={bundle.teams}
+					{ranks}
+					oprs={oprShifts}
+					{followed}
+					eventCode={code}
+				/>
+			</section>
 		{/if}
 
-		{#if match.result}
-			<div class="panel">
-				<h2 class="sec-title">Score breakdown</h2>
-				<MatchBreakdown result={match.result} />
-			</div>
-		{/if}
-
-		<div class="panel">
+		<section class="panel">
 			<h2 class="sec-title">Teams</h2>
 			<MatchTeams
 				{match}
@@ -144,27 +128,27 @@
 				{followed}
 				eventCode={code}
 			/>
-		</div>
+		</section>
 	</div>
 
-	<div class="panel wide">
+	<div class="column">
 		{#if stakes}
-			<div class="panel">
-				<h2 class="sec-title">What's at stake</h2>
-				<MatchStakes {stakes} teams={bundle.teams} {followed} />
-			</div>
+			<section class="panel">
+				<h2 class="sec-title">Chance to finish in the top {stakes.spots}</h2>
+				<MatchStakes {stakes} teams={bundle.teams} {followed} eventCode={code} titled />
+			</section>
 		{/if}
-		{#if match.level === 'qual' && (forecast || match.result)}
-			<div class="panel">
+		{#if showRp}
+			<section class="panel">
 				<h2 class="sec-title">{match.result ? 'Ranking points' : 'Ranking point chances'}</h2>
 				<RpChances {forecast} result={match.result} />
-			</div>
+			</section>
 		{/if}
-		{#if averages}
-			<div class="panel">
-				<h2 class="sec-title">Average points per alliance at this event</h2>
-				<AveragePoints {averages} />
-			</div>
+		{#if match.result}
+			<section class="panel">
+				<h2 class="sec-title">Score breakdown</h2>
+				<MatchBreakdown result={match.result} />
+			</section>
 		{/if}
 	</div>
 </div>
@@ -172,9 +156,17 @@
 <style>
 	.layout {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) 390px;
-		gap: var(--space-columns);
+		grid-template-columns: minmax(0, 1fr) 400px;
+		gap: var(--space-section);
 		align-items: start;
+	}
+
+	.column {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 36px;
+		align-content: start;
+		min-width: 0;
 	}
 
 	.panel {
@@ -185,18 +177,26 @@
 		min-width: 0;
 	}
 
-	.panel.wide {
-		gap: var(--space-stack);
+	.simulate {
+		color: var(--text-2);
 	}
 
-	.simulate {
-		margin-top: -12px;
-		font-size: 14px;
+	.simulate:hover {
+		color: var(--text);
 	}
 
 	@media (max-width: 1120px) {
 		.layout {
 			grid-template-columns: minmax(0, 1fr);
+			gap: 36px;
+		}
+	}
+
+	@media (pointer: coarse) {
+		.simulate {
+			display: inline-block;
+			margin-block: -10px;
+			padding-block: 10px;
 		}
 	}
 </style>
