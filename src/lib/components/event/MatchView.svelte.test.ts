@@ -137,7 +137,7 @@ describe('MatchView before the match', () => {
 			}
 		});
 		expect(
-			screen.getByText(/Scheduled for 1:58 PM\. Expected around 2:01 PM\. Not played yet\./)
+			screen.getByText(/^Scheduled for 1:58 PM\. Expected around 2:01 PM\.$/)
 		).toBeInTheDocument();
 		const prediction = screen.getByRole('region', { name: 'Q26 prediction' });
 		expect(prediction).toHaveTextContent(/(Red|Blue) has an? [\d<>]+% chance to win\./);
@@ -164,7 +164,7 @@ describe('MatchView before the match', () => {
 
 	it('hides predictions without analysis', () => {
 		render(MatchView, { props: { bundle: upcoming, match } });
-		expect(screen.getByText('Scheduled for 1:58 PM. Not played yet.')).toBeInTheDocument();
+		expect(screen.getByText('Scheduled for 1:58 PM.')).toBeInTheDocument();
 		expect(screen.queryByText(/chance to win/)).toBeNull();
 		expect(screen.queryByText('Predicted')).toBeNull();
 		expect(screen.queryByRole('heading', { name: /Ranking point/ })).toBeNull();

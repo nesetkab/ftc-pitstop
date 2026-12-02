@@ -58,11 +58,11 @@
 
 <style>
 	.strip {
-		--plot: 150px;
+		--plot: 160px;
 		--label: 24px;
 		--top: 20px;
 		--col-min: 26px;
-		--col-max: 56px;
+		--col-max: 72px;
 		display: grid;
 		gap: 10px;
 		min-width: 0;
@@ -134,11 +134,13 @@
 	}
 
 	.red.loss .bar {
-		background: color-mix(in srgb, var(--red) 40%, transparent);
+		background: var(--red-wash);
+		border: 1.5px solid var(--red);
 	}
 
 	.blue.loss .bar {
-		background: color-mix(in srgb, var(--blue) 40%, transparent);
+		background: var(--blue-wash);
+		border: 1.5px solid var(--blue);
 	}
 
 	.red.tie .bar {
@@ -233,7 +235,8 @@
 	}
 
 	.swatch.loss {
-		background: color-mix(in srgb, var(--text-2) 40%, transparent);
+		background: none;
+		border: 1.5px solid var(--text-2);
 	}
 
 	.swatch.line {

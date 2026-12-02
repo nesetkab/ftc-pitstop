@@ -128,7 +128,7 @@
 		</div>
 	{/if}
 {:else}
-	<p class="muted">The detailed score breakdown isn't available for this match.</p>
+	<p class="muted">The score breakdown isn't available for this match.</p>
 {/if}
 
 <style>

@@ -534,6 +534,12 @@
 			width: 100%;
 		}
 
+		.report:not(.compact) .stats {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 12px 16px;
+		}
+
 		.stats .trend {
 			padding-left: 0;
 			border-left: 0;

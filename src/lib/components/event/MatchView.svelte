@@ -63,7 +63,7 @@
 		} else {
 			if (match.scheduledTime !== null) parts.push(`Scheduled for ${at(match.scheduledTime)}.`);
 			if (expected !== null) parts.push(`Expected around ${at(expected)}.`);
-			parts.push('Not played yet.');
+			if (parts.length === 0) parts.push('Not played yet.');
 		}
 		return parts.join(' ');
 	});
