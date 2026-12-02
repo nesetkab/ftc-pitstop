@@ -88,7 +88,7 @@ a.ctl-btn:hover {
 
 .ctl-btn[aria-pressed='true'] {
 	border-color: var(--text-2);
-	background: var(--surface);
+	background: var(--selected);
 }
 
 .ctl-btn.plain {

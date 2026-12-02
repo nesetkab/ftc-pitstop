@@ -96,7 +96,7 @@
 
 	button[aria-pressed='true'],
 	a[aria-current='page'] {
-		background: var(--surface);
+		background: var(--selected);
 		color: var(--text);
 	}
 

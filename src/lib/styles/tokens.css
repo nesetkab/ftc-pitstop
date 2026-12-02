@@ -2,6 +2,7 @@
 [data-theme='light'] {
 	--bg: #ffffff;
 	--surface: #f4f4f2;
+	--selected: #e9e9e5;
 	--line: #e3e3df;
 	--line-2: #cfcfca;
 	--text: #1a1a19;
@@ -27,6 +28,7 @@
 	:root:not([data-theme='light']) {
 		--bg: #131313;
 		--surface: #1c1c1c;
+		--selected: #1c1c1c;
 		--line: #2c2c2b;
 		--line-2: #3a3a38;
 		--text: #efefec;
@@ -52,6 +54,7 @@
 [data-theme='dark'] {
 	--bg: #131313;
 	--surface: #1c1c1c;
+	--selected: #1c1c1c;
 	--line: #2c2c2b;
 	--line-2: #3a3a38;
 	--text: #efefec;
@@ -77,6 +80,7 @@
 :root.pit {
 	--bg: #121212;
 	--surface: #1b1b1b;
+	--selected: #1b1b1b;
 	--line: #2a2a29;
 	--line-2: #383836;
 	--text: #f2f2ef;

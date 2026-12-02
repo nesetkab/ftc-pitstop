@@ -623,7 +623,7 @@
 	}
 
 	.tool[aria-pressed='true'] {
-		background: var(--surface);
+		background: var(--selected);
 		color: var(--text);
 		font-weight: 600;
 	}
