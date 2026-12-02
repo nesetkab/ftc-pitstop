@@ -139,13 +139,15 @@
 <div class="page">
 	<div class="head">
 		<h2 class="visually-hidden">Alliance selection</h2>
-		<p class="status">
-			<StaleNotice
-				updated={bundle.fetchedAt}
-				timeZone={bundle.event.timezone}
-				staleAfter={ongoing ? undefined : Infinity}
-			/>{#if refreshFailed}. The page couldn't refresh just now.{/if}
-		</p>
+		{#if bundle.phase !== 'done' || refreshFailed}
+			<p class="status">
+				<StaleNotice
+					updated={bundle.fetchedAt}
+					timeZone={bundle.event.timezone}
+					staleAfter={ongoing ? undefined : Infinity}
+				/>{#if refreshFailed}. The page couldn't refresh just now.{/if}
+			</p>
+		{/if}
 	</div>
 
 	{#if !selection.started}
@@ -166,7 +168,7 @@
 			{#if selection.started}
 				<div class="panel">
 					<h3 class="sec-title">Alliances</h3>
-					<AllianceTable {selection} {me} />
+					<AllianceTable {selection} {me} ranks={stats} />
 				</div>
 				{#if selection.alliances.length >= 2}
 					<div class="panel">
@@ -214,7 +216,13 @@
 		{#if selection.started}
 			<div class="panel main">
 				<h3 class="sec-title">{selection.complete ? 'Teams' : 'Available teams'}</h3>
-				<AvailableTeams {table} {me} {marks} eventCode={bundle.event.code} />
+				<AvailableTeams
+					{table}
+					{me}
+					{marks}
+					complete={selection.complete}
+					eventCode={bundle.event.code}
+				/>
 				{#if note}
 					<p class="note">{note}</p>
 				{/if}

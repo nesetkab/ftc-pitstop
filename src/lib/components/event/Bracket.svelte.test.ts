@@ -167,9 +167,9 @@ describe('Bracket', () => {
 		const upper = screen.getByRole('region', { name: 'Upper bracket' });
 		expect(
 			within(upper)
-				.getAllByText(/^Round/)
+				.getAllByRole('heading', { level: 4 })
 				.map((node) => node.textContent)
-		).toEqual(['Round 1', 'Round 2', 'Round 4']);
+		).toEqual(['Round 1', 'Round 2', 'Upper final']);
 		const m3 = within(upper).getByRole('link', { name: 'M3' });
 		expect(m3).toHaveAttribute('href', '/events/USAZGIQ/matches/p3');
 		const lower = screen.getByRole('region', { name: 'Lower bracket' });
@@ -178,6 +178,11 @@ describe('Bracket', () => {
 				.getAllByRole('link')
 				.map((link) => link.textContent?.trim())
 		).toEqual(['M5', 'M6', 'M8', 'M9']);
+		expect(
+			within(lower)
+				.getAllByRole('heading', { level: 4 })
+				.map((node) => node.textContent)
+		).toEqual(['Round 1', 'Round 2', 'Lower final']);
 		const finals = screen.getByRole('region', { name: 'Finals' });
 		expect(within(finals).getByRole('link', { name: 'M10' })).toBeInTheDocument();
 		expect(within(finals).getAllByRole('row')[1]).toHaveTextContent('178');
@@ -192,7 +197,7 @@ describe('Bracket', () => {
 			within(upper)
 				.getAllByRole('heading', { level: 4 })
 				.map((node) => node.textContent)
-		).toEqual(['Round 1', 'Round 2', 'Round 4']);
+		).toEqual(['Round 1', 'Round 2', 'Upper final']);
 		const m1 = within(upper).getByRole('link', { name: 'M1' }).closest('li')!;
 		const sides = [...m1.querySelectorAll('.slot')].map((slot) =>
 			slot.textContent?.replace(/\s+/g, ' ').trim()

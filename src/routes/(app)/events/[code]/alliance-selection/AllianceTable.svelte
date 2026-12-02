@@ -6,9 +6,10 @@
 	interface Props {
 		selection: SelectionState;
 		me?: number | null;
+		ranks?: ReadonlyMap<number, { rank: number | null }>;
 	}
 
-	let { selection, me = null }: Props = $props();
+	let { selection, me = null, ranks = new Map() }: Props = $props();
 
 	const columns = $derived(
 		Array.from(
@@ -27,7 +28,14 @@
 	}
 </script>
 
+{#snippet member(team: number)}
+	{@const rank = ranks.get(team)?.rank ?? null}
+	<TeamCell number={team} href="/teams/{team}" />
+	{#if rank !== null}<span class="rank">Rank {rank}</span>{/if}
+{/snippet}
+
 <Table>
+	<caption class="visually-hidden">Alliances</caption>
 	<thead>
 		<tr>
 			<th class="l" scope="col">Alliance</th>
@@ -45,12 +53,12 @@
 			<tr class:me={me !== null && members(alliance).includes(me)}>
 				<td class="l">{alliance.seed}</td>
 				<td class="l">
-					<TeamCell number={alliance.captain} href="/teams/{alliance.captain}" />
+					{@render member(alliance.captain)}
 				</td>
 				{#each columns as column (column)}
 					<td class="l">
 						{#if alliance.picks[column]}
-							<TeamCell number={alliance.picks[column]} href="/teams/{alliance.picks[column]}" />
+							{@render member(alliance.picks[column])}
 						{:else if column === alliance.picks.length && alliance.progress !== 'complete'}
 							<span class="faint">{alliance.progress === 'picking' ? 'Picking' : 'Waiting'}</span>
 						{/if}
@@ -59,7 +67,7 @@
 				{#if hasBackup}
 					<td class="l">
 						{#if alliance.backup}
-							<TeamCell number={alliance.backup} href="/teams/{alliance.backup}" />
+							{@render member(alliance.backup)}
 						{/if}
 					</td>
 				{/if}
@@ -67,3 +75,11 @@
 		{/each}
 	</tbody>
 </Table>
+
+<style>
+	.rank {
+		display: block;
+		font-size: 12.5px;
+		color: var(--text-3);
+	}
+</style>

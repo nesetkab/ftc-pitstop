@@ -14,7 +14,6 @@
 	import MatchCards, { type MatchCard } from '#lib/ui/MatchCards.svelte';
 	import Table from '#lib/ui/Table.svelte';
 	import TeamCell from '#lib/ui/TeamCell.svelte';
-	import TeamChip from '#lib/ui/TeamChip.svelte';
 	import Term from '#lib/ui/Term.svelte';
 	import MatchStakes from './MatchStakes.svelte';
 	import { matchHref, teamHref } from './matches.ts';
@@ -173,18 +172,15 @@
 	}
 </script>
 
-{#snippet alliance(teams: number[], color: AllianceColor, pending: string | null)}
+{#snippet alliance(teams: number[], pending: string | null)}
 	<span class="chips">
 		{#if teams.length === 0 && pending}
 			<span class="pending">{pending}</span>
 		{:else}
 			{#each teams as team (team)}
-				<TeamChip
-					number={team}
-					alliance={color}
-					me={followed.has(team)}
-					href={teamHref(team, code)}
-				/>
+				<span class={['member', { me: followed.has(team) }]}>
+					<TeamCell number={team} name={names.get(team)} href={teamHref(team, code)} />
+				</span>
 			{/each}
 		{/if}
 	</span>
@@ -205,12 +201,12 @@
 			</thead>
 			<tbody>
 				{#each view.playoffs as entry (entry.seed)}
-					<tr class:dim={entry.out}>
+					<tr class:dim={entry.out} class:me={entry.teams.some((team) => followed.has(team))}>
 						<td class="l">{entry.seed}</td>
 						<td class="l">
 							<span class="chips">
 								{#each entry.teams as team (team)}
-									<TeamChip number={team} me={followed.has(team)} href={teamHref(team, code)} />
+									<TeamCell number={team} href={teamHref(team, code)} />
 								{/each}
 							</span>
 						</td>
@@ -276,9 +272,9 @@
 					{:else}
 						<dl class="sides">
 							<dt class="red">Red</dt>
-							<dd>{@render alliance(featured.red, 'red', featured.pending.red)}</dd>
+							<dd>{@render alliance(featured.red, featured.pending.red)}</dd>
 							<dt class="blue">Blue</dt>
-							<dd>{@render alliance(featured.blue, 'blue', featured.pending.blue)}</dd>
+							<dd>{@render alliance(featured.blue, featured.pending.blue)}</dd>
 						</dl>
 					{/if}
 				</section>
@@ -347,23 +343,18 @@
 							</thead>
 							<tbody>
 								{#each view.selection.alliances as entry (entry.seed)}
-									<tr class:picking={entry.seed === view.selection.picking}>
+									<tr
+										class:picking={entry.seed === view.selection.picking}
+										class:me={[entry.captain, ...entry.picks].some((team) => followed.has(team))}
+									>
 										<td class="l">{entry.seed}</td>
 										<td class="l">
-											<TeamChip
-												number={entry.captain}
-												me={followed.has(entry.captain)}
-												href={teamHref(entry.captain, code)}
-											/>
+											<TeamCell number={entry.captain} href={teamHref(entry.captain, code)} />
 										</td>
 										<td class="l">
 											<span class="chips">
 												{#each entry.picks as team (team)}
-													<TeamChip
-														number={team}
-														me={followed.has(team)}
-														href={teamHref(team, code)}
-													/>
+													<TeamCell number={team} href={teamHref(team, code)} />
 												{/each}
 												{#if entry.seed === view.selection.picking}
 													<span class="pending">Picking</span>
@@ -590,8 +581,17 @@
 	.chips {
 		display: inline-flex;
 		flex-wrap: wrap;
-		gap: 4px;
+		gap: 4px 14px;
 		align-items: center;
+	}
+
+	.sides .chips {
+		display: grid;
+		gap: 2px;
+	}
+
+	.member.me :global(b) {
+		color: var(--accent);
 	}
 
 	.pending {

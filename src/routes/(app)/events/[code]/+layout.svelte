@@ -45,7 +45,8 @@
 	const live = $derived(status === 'live');
 	const every = $derived(bundle.phase === 'done' ? DONE_REFRESH_MS : REFRESH_MS);
 	const lede = $derived(eventLede(bundle));
-	const showUpdated = $derived(bundle.phase !== 'done' || bundle.stale);
+	const section = $derived(page.route.id?.split('/events/[code]/')[1] ?? '');
+	const showUpdated = $derived((bundle.phase !== 'done' || bundle.stale) && section !== 'now');
 	const source = $derived(bundle.source === 'ftcscout' ? ' from FTCScout' : '');
 
 	const progress = $derived.by(() => {
@@ -115,7 +116,6 @@
 		}
 	};
 
-	const section = $derived(page.route.id?.split('/events/[code]/')[1] ?? '');
 	const teamTopic = $derived.by(() => {
 		const number = page.params.number;
 		if (section !== 'teams/[number]' || !number) return null;
@@ -204,21 +204,25 @@
 {/snippet}
 
 {#snippet headerActions()}
-	<CalendarMenu
-		path="{base}/calendar.ics"
-		filename="{event.code}.ics"
-		note="Every match at this event, with estimated start times. Subscribed calendars update during the day."
-	/>
+	<span class="event-calendar">
+		<CalendarMenu
+			path="{base}/calendar.ics"
+			filename="{event.code}.ics"
+			note="Every match at this event, with estimated start times. Subscribed calendars update during the day."
+		/>
+	</span>
 	{#if stream}
-		<Button
-			variant="secondary"
-			icon="video"
-			href={stream}
-			target="_blank"
-			rel="noopener noreferrer"
-		>
-			Watch the stream
-		</Button>
+		<span class="event-stream">
+			<Button
+				variant="secondary"
+				icon="video"
+				href={stream}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				Watch the stream
+			</Button>
+		</span>
 	{/if}
 {/snippet}
 
@@ -270,5 +274,20 @@
 	.crumb a:hover {
 		color: var(--text);
 		text-decoration: underline;
+	}
+
+	.event-calendar,
+	.event-stream {
+		display: contents;
+	}
+
+	@media (max-width: 600px) {
+		:global(.page-header.compact) .event-calendar {
+			display: none;
+		}
+
+		:global(.page-header.compact > .actions:has(> .event-calendar):not(:has(> .event-stream))) {
+			display: none;
+		}
 	}
 </style>

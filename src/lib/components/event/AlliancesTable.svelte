@@ -32,6 +32,7 @@
 	);
 	const showRecord = $derived(records.size > 0);
 	const showStatus = $derived(status.size > 0);
+	const decided = $derived([...status.values()].includes('Won the event'));
 
 	function pickLabel(index: number) {
 		return ['First pick', 'Second pick', 'Third pick'][index] ?? `Pick ${index + 1}`;
@@ -60,7 +61,7 @@
 				<th scope="col">Record</th>
 			{/if}
 			{#if showStatus}
-				<th class="l" scope="col">Playoffs</th>
+				<th class="l" scope="col">{decided ? 'Result' : 'Playoffs'}</th>
 			{/if}
 			{#if chances}
 				<th scope="col">Win the event</th>

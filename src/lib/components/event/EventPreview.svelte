@@ -121,77 +121,91 @@
 {/if}
 
 {#if teams.length > 0}
-	<Table>
-		<caption class="visually-hidden">Teams at this event</caption>
-		<thead>
-			<tr>
-				{#if rated}<th class="l" scope="col">#</th>{/if}
-				<th class="l" scope="col">Team</th>
-				{#if rated}
-					<th scope="col"><Term label="Starting aOPR" /></th>
-					{#if withRange}
-						<th scope="col">Likely range</th>
-					{/if}
-					<th class="l opt" scope="col">Based on</th>
-					{#if projected}
-						<th class="sep" scope="col">Expected rank</th>
-						{#if spots > 0}
-							<th scope="col">Top {spots}</th>
-						{/if}
-					{/if}
-				{:else}
-					<th class="l" scope="col">Location</th>
-					<th scope="col">Rookie year</th>
-				{/if}
-			</tr>
-		</thead>
-		<tbody>
-			{#each rows as row, index (row.team.number)}
-				<tr class:me={followed.has(row.team.number)}>
-					{#if rated}<td class="l">{index + 1}</td>{/if}
-					<td class="team">
-						<TeamCell
-							number={row.team.number}
-							name={row.team.name}
-							href="/teams/{row.team.number}"
-						/>
-					</td>
+	<section class="teams" aria-labelledby="preview-teams">
+		<h2 class="sec-title" id="preview-teams">
+			{teams.length === 1 ? '1 team' : `${integer(teams.length)} teams`}
+		</h2>
+		<Table>
+			<caption class="visually-hidden">Teams at this event</caption>
+			<thead>
+				<tr>
+					{#if rated}<th class="l" scope="col">#</th>{/if}
+					<th class="l" scope="col">Team</th>
 					{#if rated}
-						{#if row.rating}
-							{@const spread = range(row.rating)}
-							<td>{fixed(row.rating.opr)}</td>
-							{#if withRange}
-								<td>
-									{#if spread}
-										<RangeBar
-											low={spread.low}
-											high={spread.high}
-											value={row.rating.opr}
-											max={scale}
-										/>
-									{/if}
-								</td>
-							{/if}
-							<td class="l muted opt">{basis(row.team, row.rating)}</td>
-						{:else}
-							<td>—</td>
-							{#if withRange}
-								<td></td>
-							{/if}
-							<td class="l muted opt">No rating yet</td>
+						<th scope="col"><Term label="Starting aOPR" /></th>
+						{#if withRange}
+							<th scope="col">Likely range</th>
 						{/if}
+						<th class="l opt" scope="col">Based on</th>
 						{#if projected}
-							<td class="sep">{fixed(row.projection?.expectedRank)}</td>
+							<th class="sep" scope="col">Expected rank</th>
 							{#if spots > 0}
-								<ProbCell p={row.projection ? topChance(row.projection) : null} />
+								<th scope="col">Top {spots}</th>
 							{/if}
 						{/if}
 					{:else}
-						<td class="l muted">{placeName(row.team, 'short')}</td>
-						<td>{row.team.rookieYear ?? '—'}</td>
+						<th class="l" scope="col">Location</th>
+						<th scope="col">Rookie year</th>
 					{/if}
 				</tr>
-			{/each}
-		</tbody>
-	</Table>
+			</thead>
+			<tbody>
+				{#each rows as row, index (row.team.number)}
+					<tr class:me={followed.has(row.team.number)}>
+						{#if rated}<td class="l">{index + 1}</td>{/if}
+						<td class="team">
+							<TeamCell
+								number={row.team.number}
+								name={row.team.name}
+								href="/teams/{row.team.number}"
+							/>
+						</td>
+						{#if rated}
+							{#if row.rating}
+								{@const spread = range(row.rating)}
+								<td>{fixed(row.rating.opr)}</td>
+								{#if withRange}
+									<td>
+										{#if spread}
+											<RangeBar
+												low={spread.low}
+												high={spread.high}
+												value={row.rating.opr}
+												max={scale}
+											/>
+										{/if}
+									</td>
+								{/if}
+								<td class="l muted opt">{basis(row.team, row.rating)}</td>
+							{:else}
+								<td>—</td>
+								{#if withRange}
+									<td></td>
+								{/if}
+								<td class="l muted opt">No rating yet</td>
+							{/if}
+							{#if projected}
+								<td class="sep">{fixed(row.projection?.expectedRank)}</td>
+								{#if spots > 0}
+									<ProbCell p={row.projection ? topChance(row.projection) : null} />
+								{/if}
+							{/if}
+						{:else}
+							<td class="l muted">{placeName(row.team, 'short')}</td>
+							<td>{row.team.rookieYear ?? '—'}</td>
+						{/if}
+					</tr>
+				{/each}
+			</tbody>
+		</Table>
+	</section>
 {/if}
+
+<style>
+	.teams {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-title);
+		min-width: 0;
+	}
+</style>

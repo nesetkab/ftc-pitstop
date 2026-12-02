@@ -205,14 +205,13 @@
 			white-space: nowrap;
 		}
 
-		td.team,
-		th.team {
-			min-width: calc(var(--team-digits) + 4px + min(8em, 24vw));
-			box-shadow: inset -1px 0 var(--line);
-		}
-
 		td.team :global(.team-cell .name) {
-			max-width: min(8em, 24vw);
+			display: inline-block;
+			min-width: 0;
+			max-width: min(8em, 26vw);
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
 		}
 	}
 </style>

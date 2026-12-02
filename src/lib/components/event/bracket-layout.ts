@@ -18,7 +18,13 @@ export const SIZES = {
 
 export type PlacedMatch = { match: BracketMatchView; x: number; y: number };
 
-export type PlacedRound = { round: number; x: number; y: number; matches: PlacedMatch[] };
+export type PlacedRound = {
+	round: number;
+	title: string;
+	x: number;
+	y: number;
+	matches: PlacedMatch[];
+};
 
 export type PlacedSection = {
 	id: 'upper' | 'lower';
@@ -69,9 +75,9 @@ export function layoutBracket(bracket: BracketView): BracketLayout {
 	let top = 0;
 	let columns = 0;
 
-	for (const [id, title, rounds] of [
-		['upper', 'Upper bracket', bracket.upper],
-		['lower', 'Lower bracket', bracket.lower]
+	for (const [id, title, last, rounds] of [
+		['upper', 'Upper bracket', 'Upper final', bracket.upper],
+		['lower', 'Lower bracket', 'Lower final', bracket.lower]
 	] as const) {
 		if (rounds.length === 0) continue;
 		columns = Math.max(columns, rounds.length);
@@ -100,6 +106,7 @@ export function layoutBracket(bracket: BracketView): BracketLayout {
 		const start = top + SIZES.title + SIZES.label - lowest;
 		const placedRounds: PlacedRound[] = rounds.map((round, column) => ({
 			round: round[0].round,
+			title: column === rounds.length - 1 && rounds.length > 1 ? last : `Round ${column + 1}`,
 			x: column * step,
 			y: top + SIZES.title,
 			matches: round.map((match) => {
