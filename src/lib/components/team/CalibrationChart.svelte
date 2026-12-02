@@ -40,7 +40,7 @@
 				.map((bin) => ({
 					cx: at(bin.predicted),
 					cy: at(1 - bin.observed),
-					r: Number((((2.5 + 3.5 * Math.sqrt(bin.n / biggest)) * 100) / size).toFixed(3))
+					r: Number((2.5 + 3.5 * Math.sqrt(bin.n / biggest)).toFixed(2))
 				}));
 			return {
 				label: entry.label,
@@ -55,7 +55,12 @@
 </script>
 
 <div class="calibration">
-	<div class="frame" role="img" aria-label={label}>
+	<div
+		class="frame"
+		style:max-width="{Math.round(size * 1.14) + 86}px"
+		role="img"
+		aria-label={label}
+	>
 		<div class="plot" aria-hidden="true">
 			<svg viewBox="0 0 100 100" preserveAspectRatio="none">
 				{#each ticks as tick (tick)}
@@ -65,8 +70,12 @@
 				<line class="reference" x1="0" y1="100" x2="100" y2="0" />
 				{#each lines as line (line.label)}
 					<path class="line s{line.style}" d={line.path} />
+				{/each}
+			</svg>
+			<svg>
+				{#each lines as line (line.label)}
 					{#each line.points as point, index (index)}
-						<circle class="point s{line.style}" cx={point.cx} cy={point.cy} r={point.r} />
+						<circle class="point s{line.style}" cx="{point.cx}%" cy="{point.cy}%" r={point.r} />
 					{/each}
 				{/each}
 			</svg>
@@ -124,7 +133,6 @@
 
 	.frame {
 		width: 100%;
-		max-width: 440px;
 		padding: 12px 24px 44px 62px;
 		box-sizing: border-box;
 	}
@@ -143,8 +151,7 @@
 	}
 
 	line,
-	path,
-	circle {
+	path {
 		vector-effect: non-scaling-stroke;
 	}
 

@@ -138,11 +138,11 @@ describe('accuracy page', () => {
 		const circles = [...chart.querySelectorAll('circle')];
 		expect(circles).toHaveLength(20);
 		const first = circles[0];
-		expect(Number(first.getAttribute('cx'))).toBeCloseTo(x1 + 0.0549 * 100, 1);
-		expect(Number(first.getAttribute('cy'))).toBeCloseTo(y1 - 0.053 * 100, 1);
+		expect(parseFloat(first.getAttribute('cx')!)).toBeCloseTo(x1 + 0.0549 * 100, 1);
+		expect(parseFloat(first.getAttribute('cy')!)).toBeCloseTo(y1 - 0.053 * 100, 1);
 		const last = circles[9];
-		expect(Number(last.getAttribute('cx'))).toBeCloseTo(x1 + 0.9463 * 100, 1);
-		expect(Number(last.getAttribute('cy'))).toBeCloseTo(y1 - 0.9533 * 100, 1);
+		expect(parseFloat(last.getAttribute('cx')!)).toBeCloseTo(x1 + 0.9463 * 100, 1);
+		expect(parseFloat(last.getAttribute('cy')!)).toBeCloseTo(y1 - 0.9533 * 100, 1);
 	});
 
 	it('labels both axes and lists the two groups of seasons', () => {
