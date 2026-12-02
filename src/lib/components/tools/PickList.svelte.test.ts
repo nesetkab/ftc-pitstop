@@ -53,7 +53,7 @@ describe('pick list', () => {
 
 	it('explains an empty list', () => {
 		setup(list());
-		expect(screen.getByText('No teams yet.')).toBeInTheDocument();
+		expect(screen.getByText('Teams you add show here, best first.')).toBeInTheDocument();
 	});
 
 	it('adds a team by number', async () => {

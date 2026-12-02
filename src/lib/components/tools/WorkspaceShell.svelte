@@ -1,10 +1,13 @@
 <script lang="ts">
 	import '#lib/components/tools/controls.css';
+	import { page } from '$app/state';
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import StorageNotice from '#lib/components/tools/StorageNotice.svelte';
+	import { siteTitle } from '#lib/seo.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Seo from '#lib/ui/Seo.svelte';
 	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
 	import StaleNotice from '#lib/ui/StaleNotice.svelte';
 	import Tabs, { type Tab } from '#lib/ui/Tabs.svelte';
@@ -32,11 +35,13 @@
 	let copied = $state(false);
 
 	const tabs = $derived([
-		{ href: `/w/${code}/picklist`, label: 'Pick list', icon: 'list' },
-		{ href: `/w/${code}/batteries`, label: 'Batteries', icon: 'battery' },
-		{ href: `/w/${code}/checklist`, label: 'Checklist', icon: 'check' },
-		{ href: `/w/${code}/board`, label: 'Strategy board', icon: 'board' }
+		{ href: `/w/${code}/picklist`, label: 'Pick list' },
+		{ href: `/w/${code}/batteries`, label: 'Batteries' },
+		{ href: `/w/${code}/checklist`, label: 'Checklist' },
+		{ href: `/w/${code}/board`, label: 'Strategy board' }
 	] satisfies Tab[]);
+
+	const tool = $derived(tabs.find((tab) => page.url.pathname.startsWith(tab.href))?.label);
 
 	const title = $derived(
 		workspace.meta?.teamNumber ? `Team ${workspace.meta.teamNumber}` : 'Team workspace'
@@ -75,10 +80,7 @@
 	}
 </script>
 
-<svelte:head>
-	<title>Team tools - PitStop</title>
-	<meta name="robots" content="noindex" />
-</svelte:head>
+<Seo title={siteTitle(tool ? `${tool}, team tools` : 'Team tools')} noindex />
 
 {#if workspace.status === 'loading'}
 	<SkeletonRows label="Loading the workspace." header />
@@ -93,17 +95,9 @@
 		<Button icon="refresh" onclick={open}>Try again</Button>
 	</div>
 {:else}
-	<PageHeader
-		{title}
-		meta={workspace.kind === 'shared' ? undefined : `Join code ${formatCode(code)}`}
-	>
+	<PageHeader {title} meta="Join code {formatCode(code)}">
 		{#snippet status()}
-			<StorageNotice
-				kind={workspace.kind}
-				sync={workspace.sync}
-				savedAt={workspace.savedAt}
-				code={formatCode(code)}
-			/>
+			<StorageNotice kind={workspace.kind} sync={workspace.sync} savedAt={workspace.savedAt} />
 		{/snippet}
 		{#snippet actions()}
 			<div class="match">
@@ -122,7 +116,7 @@
 			</div>
 			{#if workspace.kind === 'shared'}
 				<button type="button" class="ctl-btn" onclick={copyCode}>
-					{copied ? 'Code copied' : 'Copy join code'}
+					{copied ? 'Copied' : 'Copy join code'}
 				</button>
 			{/if}
 		{/snippet}

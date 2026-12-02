@@ -117,14 +117,11 @@
 {/snippet}
 
 <section class="checklist" aria-label="Checklist">
-	<div class="head">
-		<div class="title">
-			<h3 class="sec-title">{title}</h3>
-			{#if checklist.items.length > 0}
-				<span class="count">{counts.done} of {counts.total} checked</span>
-			{/if}
-		</div>
-		{#if share}{@render share()}{/if}
+	<div class="title">
+		<h3 class="sec-title">{title}</h3>
+		{#if checklist.items.length > 0}
+			<span class="count">{counts.done} of {counts.total} checked</span>
+		{/if}
 	</div>
 
 	{#if update}
@@ -139,24 +136,20 @@
 				value={initials}
 				onchange={changeInitials}
 				aria-invalid={waiting ? 'true' : undefined}
-				aria-describedby="{id}-initials-note"
+				aria-describedby={waiting ? `${id}-initials-note` : undefined}
 			/>
-			<span
-				id="{id}-initials-note"
-				class={waiting ? 'ctl-error' : 'note'}
-				role={waiting ? 'alert' : undefined}
-			>
-				{waiting ? 'Add your initials to check items.' : 'Saved on this device.'}
-			</span>
+			{#if waiting}
+				<span id="{id}-initials-note" class="ctl-error" role="alert">
+					Add your initials to check items.
+				</span>
+			{/if}
 		</div>
 	{/if}
 
 	{#if checklist.items.length === 0}
-		{#if update}
-			<EmptyState title="No items yet.">Add the steps your team does before each match.</EmptyState>
-		{:else}
-			<EmptyState title="No items yet." />
-		{/if}
+		<EmptyState
+			title={update ? 'Steps your team runs before each match show here.' : 'No items yet.'}
+		/>
 		{#if update}
 			{@render addForm('primary')}
 			<div class="ctl-row">
@@ -233,6 +226,7 @@
 				<Button variant="secondary" aria-pressed={editing} onclick={() => (editing = !editing)}>
 					{editing ? 'Done editing' : 'Edit items'}
 				</Button>
+				{#if share}{@render share()}{/if}
 			</div>
 			{#if editing}
 				{@render addForm('secondary')}
@@ -263,14 +257,6 @@
 		gap: 12px;
 		align-content: start;
 		min-width: 0;
-	}
-
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px 16px;
 	}
 
 	.title {
@@ -310,7 +296,7 @@
 		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 10px;
 		align-items: center;
-		padding: 9px 0;
+		padding: 2px 0;
 		border-bottom: 1px solid var(--line);
 		font-size: 14px;
 	}
@@ -320,7 +306,7 @@
 		grid-template-columns: 22px minmax(0, 1fr);
 		gap: 10px;
 		align-items: center;
-		min-height: 24px;
+		min-height: 40px;
 		cursor: pointer;
 	}
 

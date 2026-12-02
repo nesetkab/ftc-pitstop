@@ -5,10 +5,6 @@
 	const workspace = getWorkspace();
 </script>
 
-<svelte:head>
-	<title>Strategy board, team tools - PitStop</title>
-</svelte:head>
-
 <StrategyBoard
 	boards={workspace.docs.boards}
 	team={workspace.meta?.teamNumber ?? null}
