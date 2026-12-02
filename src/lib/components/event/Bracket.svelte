@@ -26,7 +26,7 @@
 	}
 
 	function place(x: number, y: number) {
-		return `left: ${x}px; top: ${y}px;`;
+		return `--x: ${x}px; --y: ${y}px;`;
 	}
 </script>
 
@@ -226,6 +226,8 @@
 	.box,
 	.series {
 		position: absolute;
+		top: var(--y);
+		left: var(--x);
 	}
 
 	.part-title {
@@ -518,6 +520,8 @@
 		}
 
 		.round-title {
+			top: 0;
+			left: 0;
 			width: 1px;
 			height: 1px;
 			overflow: hidden;
@@ -539,6 +543,7 @@
 
 		.box {
 			position: relative;
+			inset: auto;
 			width: auto;
 		}
 

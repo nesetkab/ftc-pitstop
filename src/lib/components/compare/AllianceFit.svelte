@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { oprTerm } from '#lib/format/glossary.ts';
 	import { fixed, integer } from '#lib/format/index.ts';
+	import { pct } from '#lib/format/pct.ts';
 	import { PART_LABELS } from '#lib/game/biobuzz.ts';
-	import ProbCell from '#lib/ui/ProbCell.svelte';
 	import Table from '#lib/ui/Table.svelte';
 	import Term from '#lib/ui/Term.svelte';
 	import { partLead, type Alliance, type Fit, type FitPart } from './fit.ts';
@@ -35,11 +35,25 @@
 			{ part: 'tips', label: PART_LABELS.tips, term: oprTerm(PART_LABELS.tips), count: true }
 		];
 
-	const CHANCES = ['swarm', 'pollinator1', 'pollinator2'] as const;
+	const COLUMNS = ['score', 'swarm', 'pollinator1', 'pollinator2'] as const;
 
-	function chanceClass(p: number | null | undefined) {
-		return p != null && p >= 0.5 ? 'chance likely' : 'chance';
+	type SummaryColumn = (typeof COLUMNS)[number];
+
+	function summary(alliance: Alliance, column: SummaryColumn): string {
+		return column === 'score' ? integer(alliance.score) : pct(alliance.chances[column]);
 	}
+
+	const leads = $derived(
+		new Map(
+			COLUMNS.map((column) => {
+				const values = fit.alliances.map((alliance) =>
+					column === 'score' ? alliance.score : alliance.chances[column]
+				);
+				const top = fit.alliances[values.indexOf(Math.max(...values))];
+				return [column, fit.alliances.length > 1 && top ? summary(top, column) : null];
+			})
+		)
+	);
 
 	const best = $derived(fit.alliances[0] ?? null);
 	const pairName = (alliance: Alliance) => alliance.teams.join(' + ');
@@ -91,13 +105,12 @@
 						{#each fit.alliances as alliance (pairName(alliance))}
 							<tr>
 								<th class="l pin pair" scope="row">{pairName(alliance)}</th>
-								<td class="score">{integer(alliance.score)}</td>
-								{#each CHANCES as key (key)}
-									<ProbCell
-										p={alliance.chances[key]}
-										shade={false}
-										class={chanceClass(alliance.chances[key])}
-									/>
+								{#each COLUMNS as column (column)}
+									{@const text = summary(alliance, column)}
+									{@const lead = text === leads.get(column)}
+									<td class="chance" class:lead
+										>{text}{#if lead}<span class="visually-hidden">, best</span>{/if}</td
+									>
 								{/each}
 							</tr>
 						{/each}
@@ -223,13 +236,13 @@
 		font-weight: 600;
 	}
 
-	.wrap :global(td.chance) {
+	td.chance {
 		color: var(--text-2);
 	}
 
-	.wrap :global(td.likely) {
+	td.lead {
 		color: var(--text);
-		font-weight: 600;
+		font-weight: 650;
 	}
 
 	td {

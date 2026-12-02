@@ -63,7 +63,8 @@
 			numeric: true,
 			first: 'asc',
 			sort: (row) => row.ratingRank,
-			text: (row) => String(row.ratingRank)
+			text: (row) => String(row.ratingRank),
+			hide: 'phone'
 		},
 		{
 			key: 'partners',
