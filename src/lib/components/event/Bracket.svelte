@@ -59,7 +59,7 @@
 	<div class="scroll">
 		<div
 			class="canvas"
-			style="width: {layout.width}px; height: {layout.height}px; --box: {layout.box}px; --box-h: {layout.boxHeight}px; --head: {SIZES.head}px; --row: {SIZES.row}px; --finals-head: {layout
+			style="--w: {layout.width}px; --h: {layout.height}px; --box: {layout.box}px; --box-h: {layout.boxHeight}px; --head: {SIZES.head}px; --row: {SIZES.row}px; --finals-head: {layout
 				.finals.head}px; --game: {gameWidth}px;"
 		>
 			<svg
@@ -78,8 +78,9 @@
 				<section class={['part', section.id]} aria-label={section.title}>
 					<h3 class="part-title" style={place(0, section.y)}>{section.title}</h3>
 					{#each section.rounds as round (round.round)}
-						<div class="round">
+						<div class="round" style="order: {round.order};">
 							<h4 class="round-title" style={place(round.x, round.y)}>{round.title}</h4>
+							<p class="round-label" aria-hidden="true">{round.label}</p>
 							<ul class="round-matches">
 								{#each round.matches as { match, x, y } (match.series)}
 									<li class="box" data-series={match.series} style={place(x, y)}>
@@ -109,7 +110,7 @@
 				<h3 class="part-title" style={place(layout.finals.x, layout.finals.titleY)}>Finals</h3>
 				<table
 					class="series"
-					style="{place(layout.finals.x, layout.finals.y)} width: {layout.finals.width}px;"
+					style="{place(layout.finals.x, layout.finals.y)} --finals-w: {layout.finals.width}px;"
 				>
 					<colgroup>
 						<col />
@@ -197,6 +198,8 @@
 
 	.canvas {
 		position: relative;
+		width: var(--w);
+		height: var(--h);
 		font-size: 14px;
 		font-variant-numeric: tabular-nums;
 	}
@@ -242,6 +245,10 @@
 		color: var(--text-3);
 		white-space: nowrap;
 		scroll-snap-align: start;
+	}
+
+	.round-label {
+		display: none;
 	}
 
 	.round-matches {
@@ -374,6 +381,7 @@
 	}
 
 	.series {
+		width: var(--finals-w);
 		overflow: hidden;
 		table-layout: fixed;
 		border-collapse: separate;
@@ -469,5 +477,73 @@
 		margin: 0;
 		font-size: 14px;
 		color: var(--text-2);
+	}
+
+	@media (max-width: 600px) {
+		.scroll {
+			overflow: visible;
+			padding-bottom: 0;
+		}
+
+		.canvas {
+			display: flex;
+			flex-direction: column;
+			gap: 24px;
+			width: auto;
+			height: auto;
+		}
+
+		.lines,
+		.part:not(.finals) .part-title {
+			display: none;
+		}
+
+		.part:not(.finals) {
+			display: contents;
+		}
+
+		.round,
+		.finals {
+			display: grid;
+			gap: 8px;
+		}
+
+		.finals {
+			order: 999;
+		}
+
+		.part-title,
+		.series {
+			position: static;
+		}
+
+		.round-title {
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+
+		.round-label {
+			display: block;
+			margin: 0;
+			font-size: 15px;
+			font-weight: 600;
+			line-height: 22px;
+		}
+
+		.round-matches {
+			display: grid;
+			gap: 8px;
+		}
+
+		.box {
+			position: relative;
+			width: auto;
+		}
+
+		.series {
+			width: 100%;
+		}
 	}
 </style>

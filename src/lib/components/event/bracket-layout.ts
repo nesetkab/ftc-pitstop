@@ -21,6 +21,8 @@ export type PlacedMatch = { match: BracketMatchView; x: number; y: number };
 export type PlacedRound = {
 	round: number;
 	title: string;
+	label: string;
+	order: number;
 	x: number;
 	y: number;
 	matches: PlacedMatch[];
@@ -75,9 +77,9 @@ export function layoutBracket(bracket: BracketView): BracketLayout {
 	let top = 0;
 	let columns = 0;
 
-	for (const [id, title, last, rounds] of [
-		['upper', 'Upper bracket', 'Upper final', bracket.upper],
-		['lower', 'Lower bracket', 'Lower final', bracket.lower]
+	for (const [id, title, name, last, rounds] of [
+		['upper', 'Upper bracket', 'Upper', 'Upper final', bracket.upper],
+		['lower', 'Lower bracket', 'Lower', 'Lower final', bracket.lower]
 	] as const) {
 		if (rounds.length === 0) continue;
 		columns = Math.max(columns, rounds.length);
@@ -104,17 +106,22 @@ export function layoutBracket(bracket: BracketView): BracketLayout {
 		}
 		const lowest = Math.min(...local.values());
 		const start = top + SIZES.title + SIZES.label - lowest;
-		const placedRounds: PlacedRound[] = rounds.map((round, column) => ({
-			round: round[0].round,
-			title: column === rounds.length - 1 && rounds.length > 1 ? last : `Round ${column + 1}`,
-			x: column * step,
-			y: top + SIZES.title,
-			matches: round.map((match) => {
-				const point = { x: column * step, y: local.get(match.series)! + start };
-				placed.set(match.series, { ...point, played: match.played });
-				return { match, ...point };
-			})
-		}));
+		const placedRounds: PlacedRound[] = rounds.map((round, column) => {
+			const final = column === rounds.length - 1 && rounds.length > 1;
+			return {
+				round: round[0].round,
+				title: final ? last : `Round ${column + 1}`,
+				label: final ? last : `${name} round ${column + 1}`,
+				order: Math.min(...round.map((match) => match.series)),
+				x: column * step,
+				y: top + SIZES.title,
+				matches: round.map((match) => {
+					const point = { x: column * step, y: local.get(match.series)! + start };
+					placed.set(match.series, { ...point, played: match.played });
+					return { match, ...point };
+				})
+			};
+		});
 		sections.push({ id, title, y: top, rounds: placedRounds });
 		const bottom = Math.max(...[...local.values()].map((y) => y + start + boxHeight));
 		top = bottom + SIZES.sectionGap;
