@@ -74,7 +74,7 @@
 </script>
 
 {#snippet site(row: Row)}
-	{#if row.site}{row.site}{:else}<span class="faint">{MISSING}</span>{/if}
+	{#if row.site}{row.site}{/if}
 {/snippet}
 
 <DataTable

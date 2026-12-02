@@ -69,7 +69,7 @@ describe('accuracy page', () => {
 		const rows = [...table.querySelectorAll('tbody tr')].map((row) => cells(row as HTMLElement));
 		expect(rows.map((row) => row.slice(0, 2))).toEqual([
 			['PitStop', 'OPR with priors'],
-			['—', 'EPA'],
+			['', 'EPA'],
 			['FTCScout', 'Event OPR']
 		]);
 		expect(rows[0].slice(2)).toEqual(['73.4%', '74.8%', '76.3%']);
