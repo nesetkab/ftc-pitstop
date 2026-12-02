@@ -325,6 +325,7 @@
 							blue={side(featured, 'blue')}
 							me={[...featured.red, ...featured.blue].find((team) => followed.has(team))}
 							caption="{featured.label} prediction"
+							loading={replay !== null && session.analysis === null}
 						/>
 					{:else}
 						<dl class="sides">

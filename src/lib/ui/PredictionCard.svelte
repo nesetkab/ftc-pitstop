@@ -14,6 +14,7 @@
 	import { fixed } from '#lib/format/number.ts';
 	import { pct } from '#lib/format/pct.ts';
 	import AllianceChip from './AllianceChip.svelte';
+	import Skeleton from './Skeleton.svelte';
 	import TeamChip from './TeamChip.svelte';
 
 	interface Props {
@@ -22,10 +23,19 @@
 		me?: number;
 		compact?: boolean;
 		caption?: string;
+		loading?: boolean;
 		teamHref?: (team: number) => string;
 	}
 
-	let { red, blue, me, compact = false, caption = 'Prediction', teamHref }: Props = $props();
+	let {
+		red,
+		blue,
+		me,
+		compact = false,
+		caption = 'Prediction',
+		loading = false,
+		teamHref
+	}: Props = $props();
 
 	const sides = $derived([
 		{ alliance: 'red' as const, side: red, lean: (blue.win ?? 0) > (red.win ?? 0) },
@@ -34,7 +44,7 @@
 </script>
 
 <div class={['score-table', 'pred', { compact }]}>
-	<table>
+	<table aria-busy={loading}>
 		<caption class="visually-hidden">{caption}</caption>
 		<colgroup>
 			{#if !compact}
@@ -86,8 +96,13 @@
 							{/each}
 						</div>
 					</td>
-					<td class={['v', { lean }]}>{pct(side.win)}</td>
-					<td class={['v', { lean }]}>{fixed(side.score, 0)}</td>
+					{#if loading}
+						<td class="v"><Skeleton width="2.75em" height="0.9em" /></td>
+						<td class="v"><Skeleton width="2em" height="0.9em" /></td>
+					{:else}
+						<td class={['v', { lean }]}>{pct(side.win)}</td>
+						<td class={['v', { lean }]}>{fixed(side.score, 0)}</td>
+					{/if}
 				</tr>
 			{/each}
 		</tbody>
@@ -102,6 +117,10 @@
 
 	.compact col.num {
 		width: 68px;
+	}
+
+	.v :global(.sk) {
+		margin-left: auto;
 	}
 
 	.compact td {
