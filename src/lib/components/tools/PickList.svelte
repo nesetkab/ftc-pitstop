@@ -500,7 +500,10 @@
 
 <section class="picklist" aria-label={title} bind:this={root}>
 	{#if showTitle}
-		<h3 class="sec-title">{title}</h3>
+		<div class="head">
+			<h3 class="sec-title">{title}</h3>
+			{#if share}{@render share()}{/if}
+		</div>
 	{/if}
 	{#if eventShown}
 		{@render eventField()}
@@ -552,7 +555,7 @@
 				press the up or down arrow key. Tags, do not pick and remove are under More.
 			</p>
 		{/if}
-		{#if share || (exportable ?? Boolean(update))}
+		{#if (share && !showTitle) || (exportable ?? Boolean(update))}
 			<div class="export">
 				{#if exportable ?? Boolean(update)}
 					<button type="button" class="ctl-btn" onclick={copyText}>
@@ -562,7 +565,7 @@
 						><Icon name="download" size={14} />Download CSV</button
 					>
 				{/if}
-				{#if share}{@render share()}{/if}
+				{#if share && !showTitle}{@render share()}{/if}
 			</div>
 		{/if}
 	{/if}
@@ -578,6 +581,14 @@
 		gap: 12px;
 		align-content: start;
 		min-width: 0;
+	}
+
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 16px;
 	}
 
 	.add {
