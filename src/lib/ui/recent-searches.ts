@@ -12,16 +12,25 @@ function isRecent(value: unknown): value is SearchResult {
 		typeof entry.href === 'string' &&
 		/^\/(teams|events)\/[A-Za-z0-9]+$/.test(entry.href) &&
 		(entry.sublabel == null || typeof entry.sublabel === 'string') &&
+		(entry.place == null || typeof entry.place === 'string') &&
 		(entry.aside == null || typeof entry.aside === 'string')
 	);
 }
 
+function placeOf(result: SearchResult): string | null {
+	if (result.place) return result.place;
+	if (result.type !== 'event') return null;
+	return result.sublabel?.match(/ in (.+?)(?: on .+)?$/)?.[1] ?? null;
+}
+
 function stored(result: SearchResult): SearchResult {
 	const aside = result.live ? null : result.aside;
+	const place = placeOf(result);
 	return {
 		type: result.type,
 		label: result.label,
 		sublabel: result.sublabel ?? null,
+		...(place ? { place } : {}),
 		...(aside ? { aside } : {}),
 		href: result.href
 	};

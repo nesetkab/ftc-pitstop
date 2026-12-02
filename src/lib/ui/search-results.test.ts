@@ -27,6 +27,7 @@ describe('toSearchResults', () => {
 				type: 'event',
 				label: 'Roadrunner - Gilbert Qualifier',
 				sublabel: 'USAZGIQ in Gilbert, AZ on Nov 14',
+				place: 'Gilbert, AZ',
 				meta: 'Done',
 				aside: 'Nov 14',
 				live: false,

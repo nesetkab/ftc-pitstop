@@ -65,6 +65,7 @@ function eventResult(event: EventSummary, now: number): SearchResult {
 		sublabel: [event.code, where && `in ${where}`, dates && `on ${dates}`]
 			.filter(Boolean)
 			.join(' '),
+		place: where || null,
 		meta,
 		aside: status === 'live' ? meta : dates,
 		live: status === 'live',

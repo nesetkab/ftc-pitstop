@@ -224,6 +224,23 @@ describe('SearchDialog', () => {
 		expect(screen.getByText('Hive').tagName).toBe('MARK');
 	});
 
+	it('shows where an event is held under its name', async () => {
+		setup(async () => [
+			{
+				type: 'event',
+				label: 'Butte Qualifier',
+				place: 'Butte, MT',
+				aside: 'Nov 20–21',
+				href: '/events/USMTBUQ'
+			}
+		]);
+		await openAndType('butte');
+		const option = screen.getByRole('option');
+		expect(option).toHaveTextContent('Butte Qualifier');
+		expect(option).toHaveTextContent('Butte, MT');
+		expect(option).toHaveTextContent('Nov 20–21');
+	});
+
 	it('filters to teams or events with the buttons above the results', async () => {
 		setup();
 		const input = await openAndType('ca');

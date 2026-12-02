@@ -68,6 +68,34 @@ describe('recent searches', () => {
 		]);
 	});
 
+	it('keeps where an event is held', () => {
+		rememberRecent({
+			type: 'event',
+			label: 'Butte',
+			sublabel: 'USMTBUQ in Butte, MT on Nov 20–21',
+			place: 'Butte, MT',
+			aside: 'Nov 20–21',
+			href: '/events/USMTBUQ'
+		});
+		expect(readRecent()[0]).toMatchObject({ place: 'Butte, MT', aside: 'Nov 20–21' });
+	});
+
+	it('recovers the place for events saved before it was stored', () => {
+		const old = [
+			{
+				type: 'event',
+				label: 'Butte',
+				sublabel: 'USMTBUQ in Butte, MT on Nov 20–21',
+				aside: 'Nov 20–21',
+				href: '/events/USMTBUQ'
+			},
+			{ type: 'event', label: 'Online', sublabel: 'USONQ on Nov 20', href: '/events/USONQ' }
+		];
+		const [butte, online] = parseRecent(JSON.stringify(old));
+		expect(butte.place).toBe('Butte, MT');
+		expect(online.place).toBeUndefined();
+	});
+
 	it('ignores broken or foreign entries', () => {
 		expect(parseRecent('not json')).toEqual([]);
 		expect(parseRecent('{"a":1}')).toEqual([]);

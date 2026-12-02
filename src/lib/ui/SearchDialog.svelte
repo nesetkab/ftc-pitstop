@@ -240,6 +240,10 @@
 
 <svelte:window onkeydown={onWindowKeydown} />
 
+{#snippet marked(text: string)}{#each highlight(text, query) as part, i (i)}{#if part.hit}<mark
+				>{part.text}</mark
+			>{:else}{part.text}{/if}{/each}{/snippet}
+
 <dialog bind:this={dialog} class="search" aria-labelledby="{id}-title" onclose={onClose}>
 	<div class="box">
 		<div class="field">
@@ -306,11 +310,12 @@
 								onpointermove={() => (active = index)}
 							>
 								<span class="kind"><Icon name={result.type} /></span>
-								<span class="label"
-									>{#each highlight(result.label, query) as part, i (i)}{#if part.hit}<mark
-												>{part.text}</mark
-											>{:else}{part.text}{/if}{/each}</span
-								>
+								<span class="text">
+									<span class="label">{@render marked(result.label)}</span>
+									{#if result.place}
+										<span class="place">{@render marked(result.place)}</span>
+									{/if}
+								</span>
 								{#if result.aside ?? result.meta}
 									<span class={['aside', { live: result.live }]}>
 										{#if result.live}<span class="dot" aria-hidden="true"
@@ -519,14 +524,28 @@
 		color: var(--text);
 	}
 
-	.label {
+	.text {
+		display: flex;
 		flex: 1;
+		flex-direction: column;
 		min-width: 0;
+	}
+
+	.label,
+	.place {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.label {
 		font-size: 15px;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.place {
+		font-size: 13px;
+		color: var(--text-3);
 	}
 
 	mark {
