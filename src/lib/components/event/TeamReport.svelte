@@ -133,7 +133,7 @@
 			: matches
 					.filter((match) => match.result !== null && hasTeam(match, report.team))
 					.map((match) => ({
-						card: matchCard(match, { code, names, followed: marked }),
+						card: { ...matchCard(match, { code, names, followed: marked }), ours: false },
 						outcome: outcomeOf(match)
 					}))
 	);
