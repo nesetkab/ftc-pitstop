@@ -95,7 +95,12 @@
 		style:inset="{margin.top}px {margin.right}px {margin.bottom}px {margin.left}px"
 		aria-hidden="true"
 	>
-		<svg class="base" onpointermove={track} onpointerleave={() => (active = null)}>
+		<svg
+			class="base"
+			aria-hidden="true"
+			onpointermove={track}
+			onpointerleave={() => (active = null)}
+		>
 			{#each ticks as tick (tick)}
 				<line class="grid" x1="0" x2="100%" y1={pct(y(tick))} y2={pct(y(tick))} />
 			{/each}
