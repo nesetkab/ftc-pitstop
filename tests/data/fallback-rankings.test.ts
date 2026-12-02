@@ -45,7 +45,8 @@ function view(rows: Ranking[]) {
 		row.wins,
 		row.losses,
 		row.ties,
-		row.played
+		row.played,
+		row.dq
 	]);
 }
 
@@ -105,7 +106,7 @@ describe('FTCScout fallback rankings', () => {
 			rs: 0,
 			tbp: 0,
 			played: 6,
-			dq: 6
+			dq: 0
 		});
 	});
 

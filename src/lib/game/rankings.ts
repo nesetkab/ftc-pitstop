@@ -16,7 +16,7 @@ interface Played {
 	tips: number;
 	auto: number;
 	outcome: 'win' | 'loss' | 'tie';
-	zeroed: boolean;
+	dq: boolean;
 }
 
 export interface RankingOptions {
@@ -83,7 +83,7 @@ export function computeRankings(
 					tips: zeroed ? 0 : alliance,
 					auto: zeroed ? 0 : score.auto,
 					outcome,
-					zeroed
+					dq: slot.dq && !slot.noShow
 				});
 			}
 		}
@@ -103,7 +103,7 @@ export function computeRankings(
 			losses: counted.filter((row) => row.outcome === 'loss').length,
 			ties: counted.filter((row) => row.outcome === 'tie').length,
 			played: list.length,
-			dq: list.filter((row) => row.zeroed).length,
+			dq: list.filter((row) => row.dq).length,
 			...(best ? { counted: best } : {})
 		};
 	});
