@@ -89,3 +89,46 @@ Explained on /about#opr.
 - **Labels.** The team page "Record" is now "Qual record" (qualification matches at every event,
   playoffs not counted). Rankings notes and /about explain that DQ and no-show matches count as zero
   in RS and TBP, and how league rankings divide by 10.
+
+# Data audit, December 2026
+
+Seven more finished events were checked on 2026-12-02. This round compares PitStop straight
+against FIRST's match results and score details, not only FTCScout. The script now also checks
+every match's lineup, DQ and on-field flags, totals, auto, teleop, NP and foul points, the winner,
+alliance backups, ranking DQ and matches-counted values, and the awards list against FIRST.
+
+```sh
+node --env-file=.env.local scripts/audit/audit.ts CNHAQ1 USWISHQ USWATUM2 USTXNOFMN2 CAONSUQ NLTHQ USOKTUN
+```
+
+| Event      | Kind                                | Rankings | Matches | Awards | Alliances | Advancement |
+| ---------- | ----------------------------------- | -------: | ------: | -----: | --------: | ----------: |
+| CNHAQ1     | China, 6 alliances, playoff DQ      |       23 |      45 |     23 |         6 |           8 |
+| USWISHQ    | US qualifier, tied playoff match    |       26 |      44 |     23 |         6 |           5 |
+| USWATUM2   | Second league meet                  |      13* |      20 |      0 |         0 |           0 |
+| USTXNOFMN2 | Scrimmage, 4 no-shows               |       14 |      21 |      0 |         0 |           0 |
+| CAONSUQ    | Canada, 4-alliance bracket          |       14 |      27 |     16 |         4 |           2 |
+| NLTHQ      | Netherlands, 2-alliance finals only |        9 |      16 |     14 |         2 |           6 |
+| USOKTUN    | Scrimmage with playoffs             |       14 |      25 |     14 |         4 |           0 |
+
+- **Everything served matches FIRST**: rankings, every match score and lineup, surrogates and
+  no-shows (checked against FTCScout), alliances with backups, awards and advancement.
+- **Brackets**: the champion, finalist and every alliance's playoff summary agree with FIRST's
+  Winning Alliance award at all five events with playoffs, including the 2-alliance finals.
+- **Records**: the 288 world record (CNSHQ2 M5 red and USMITEQ M7 red) matches FIRST's score
+  details and FTCScout's record list.
+- **Team 19666**: 12-0-0 in qualification matches, matching FIRST's two event rankings and its
+  match list. Its Pollinator counts and awards match FIRST too.
+- **USWATUM2** shows one extra ranking row, team 23368 with no matches. FIRST listed it when
+  PitStop cached the rankings on 2026-11-27 and has since dropped it. Archived events refresh
+  weekly, so this clears on its own.
+- **Playoff DQs zero the alliance.** At CNHAQ1 M3 FIRST gives blue 0 NP and 40 total while its
+  auto and teleop parts still add up to 190. PitStop shows FIRST's numbers. FTCScout keeps 190.
+
+No league tournament had finished yet, so none is included.
+
+## Fix
+
+- **Fallback rankings counted no-shows as DQs.** FIRST marks a no-show as disqualified in the
+  match but leaves it out of the ranking DQ count. The FTCScout fallback now does the same, and
+  the fallback test compares DQ counts with FIRST.
