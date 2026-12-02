@@ -315,7 +315,7 @@ describe('pitView after quals', () => {
 			blue: [],
 			pending: 'Winner of M4'
 		});
-		expect(captain.playoff?.position).toBe('Upper bracket round 4');
+		expect(captain.playoff?.position).toBe('Upper final');
 		const lower = pitView({
 			bundle: replayBundle(full, at('M7')),
 			analysis: null,
@@ -323,7 +323,7 @@ describe('pitView after quals', () => {
 			team: 26670
 		});
 		expect(lower.next).toMatchObject({ key: 'p9', pending: 'Winner of M8' });
-		expect(lower.playoff?.position).toBe('Lower bracket round 5');
+		expect(lower.playoff?.position).toBe('Lower final');
 	});
 
 	it('plays the tiebreaker after a tied final', () => {
