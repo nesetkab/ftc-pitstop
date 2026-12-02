@@ -441,14 +441,17 @@
 					<MatchCards items={view.results.map(resultCard)} label="Latest results">
 						{#snippet extra(item)}
 							{@const result = view.results.find((entry) => entry.key === item.key)}
-							{#each result?.tags ?? [] as tag (tag)}
-								<span
-									class="tag"
-									title={tag === 'upset' && result
-										? upsetNote(result.chance, result.winner)
-										: undefined}>{TAG[tag]}</span
-								>
-							{/each}
+							{#if result && result.tags.length > 0}
+								<span class="tags">
+									{#each result.tags as tag (tag)}
+										<span
+											class="tag"
+											title={tag === 'upset' ? upsetNote(result.chance, result.winner) : undefined}
+											>{TAG[tag]}</span
+										>
+									{/each}
+								</span>
+							{/if}
 						{/snippet}
 					</MatchCards>
 				{/if}
@@ -569,8 +572,12 @@
 	}
 
 	.tag {
-		margin-left: 6px;
 		color: var(--text-2);
+	}
+
+	.tags {
+		display: inline-flex;
+		gap: 6px;
 	}
 
 	.sides {
@@ -642,13 +649,13 @@
 
 	@media (max-width: 600px) {
 		.chips {
-			flex-direction: column;
-			align-items: flex-start;
+			column-gap: 10px;
 		}
 
-		.tag {
-			display: table;
-			margin: 4px 0 0;
+		.tags {
+			display: grid;
+			gap: 4px;
+			justify-items: start;
 		}
 	}
 </style>
