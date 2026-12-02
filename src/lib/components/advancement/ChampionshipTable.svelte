@@ -37,7 +37,7 @@
 				<th class="l" scope="col">Championship</th>
 				<th class="l dates" scope="col">Dates</th>
 				<th scope="col">Advanced</th>
-				<th scope="col">Events played</th>
+				<th scope="col">Played</th>
 				<th class="l next" scope="col">Next event</th>
 			</tr>
 		</thead>

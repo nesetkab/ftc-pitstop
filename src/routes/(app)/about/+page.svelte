@@ -32,6 +32,17 @@
 	);
 
 	let current = $state<AboutSectionId>(ABOUT_SECTIONS[0].id);
+	let pastContents = $state(false);
+
+	$effect(() => {
+		const contents = document.getElementById('contents');
+		if (!contents || typeof IntersectionObserver === 'undefined') return;
+		const observer = new IntersectionObserver(([entry]) => {
+			pastContents = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+		});
+		observer.observe(contents);
+		return () => observer.disconnect();
+	});
 
 	$effect(() => {
 		if (typeof IntersectionObserver === 'undefined') return;
@@ -91,7 +102,7 @@
 	</nav>
 
 	<article>
-		<div class="where" aria-hidden="true">
+		<div class={['where', { shown: pastContents }]} aria-hidden="true">
 			<span class="current">{titles.get(current)}</span>
 			<a href="#contents" tabindex="-1">Contents</a>
 		</div>
@@ -539,16 +550,15 @@
 			scroll-margin-top: 16px;
 		}
 
-		.where {
-			position: sticky;
-			top: 0;
-			z-index: 1;
+		.where.shown {
+			position: fixed;
+			inset: 0 0 auto;
+			z-index: 5;
 			display: flex;
 			align-items: center;
 			justify-content: space-between;
 			gap: 16px;
-			margin-bottom: -24px;
-			padding: 10px 0;
+			padding: 10px var(--gutter);
 			border-bottom: 1px solid var(--line);
 			background: var(--bg);
 			font-size: 14px;
