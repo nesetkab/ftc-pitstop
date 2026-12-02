@@ -41,7 +41,11 @@
 	}
 </script>
 
-<PageHeader title="Season records" />
+{#snippet updatedLine()}
+	<StaleNotice updated={data.updated} staleAfter={86400} prefix="Updated" />.
+{/snippet}
+
+<PageHeader title="Season records" status={data.updated ? updatedLine : undefined} />
 
 <div class="body">
 	<div class="controls">
@@ -101,7 +105,6 @@
 		{#if data.total > RECORDS_CSV_LIMIT}
 			<span>The file holds the top {integer(RECORDS_CSV_LIMIT)} scores.</span>
 		{/if}
-		<StaleNotice updated={data.updated} staleAfter={86400} prefix="Updated" />
 	</p>
 {/if}
 

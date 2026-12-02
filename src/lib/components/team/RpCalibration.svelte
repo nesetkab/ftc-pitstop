@@ -36,7 +36,7 @@
 			<th class="l" scope="col">Ranking point</th>
 			<th scope="col">Earned in</th>
 			<th scope="col">Brier score</th>
-			<th scope="col">Brier score from the base rate alone</th>
+			<th scope="col">Brier from rate alone</th>
 			<th class="opt" scope="col">Log loss</th>
 		</tr>
 	</thead>
@@ -62,6 +62,7 @@
 				label="{row.label}: predicted chance against how often it was earned"
 				xTitle="Predicted chance"
 				yTitle="Share earned"
+				size={200}
 			/>
 		</figure>
 	{/each}

@@ -31,7 +31,7 @@ describe('accuracy page', () => {
 	it('opens with how often the chosen model picked the winner on untuned matches', () => {
 		show();
 		expect(screen.getByLabelText('Summary')).toHaveTextContent(
-			'PitStop picked the winner in 73% of 2026 matches it was not tuned on. Scores were off by 14.3 points per alliance on average.'
+			'PitStop picked the winner in 73% of 2026 matches. None of those matches were used to tune it. Scores were off by 14.3 points per alliance on average.'
 		);
 	});
 
