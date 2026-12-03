@@ -95,7 +95,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		padding: 7px 10px;
+		min-height: var(--control-h);
+		padding: 0 10px;
 		border: 1px solid var(--line-2);
 		border-radius: var(--radius-control);
 		background: var(--bg);

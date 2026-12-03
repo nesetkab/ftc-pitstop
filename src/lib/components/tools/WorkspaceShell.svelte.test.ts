@@ -40,7 +40,7 @@ describe('workspace shell', () => {
 			['Pick list', `/w/${code}/picklist`],
 			['Batteries', `/w/${code}/batteries`],
 			['Checklist', `/w/${code}/checklist`],
-			['Strategy board', `/w/${code}/board`]
+			['Strategy', `/w/${code}/board`]
 		]);
 	});
 

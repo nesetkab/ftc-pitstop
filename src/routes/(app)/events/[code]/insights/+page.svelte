@@ -29,6 +29,7 @@
 			href: `${base}${insightQuery({ ...data.filters, level: level.value, all: false })}`
 		}))
 	);
+	const names = $derived(new Map(data.bundle.teams.map((team) => [team.number, team.name])));
 	const hidden = $derived(data.total - data.rows.length);
 	const csvHref = $derived(
 		`/events/${code}/insights.csv${insightQuery({ ...data.filters, all: false })}`
@@ -48,7 +49,13 @@
 			<h2 class="sec-title" id="scores-title">Highest scores</h2>
 			<Segmented label="Match type" options={levels} value={data.filters.level} />
 		</div>
-		<InsightsTable {code} rows={data.rows} filters={data.filters} followed={view.followed} />
+		<InsightsTable
+			{code}
+			rows={data.rows}
+			filters={data.filters}
+			followed={view.followed}
+			{names}
+		/>
 		<p class="links">
 			{#if hidden > 0}
 				<a href="{base}{insightQuery({ ...data.filters, all: true })}" data-sveltekit-noscroll

@@ -168,7 +168,7 @@ describe('team page', () => {
 		expect(data[0]).toMatchObject({ name: '26670 SCA Iron Eagles', foundingDate: '2024' });
 	});
 
-	it('links the region rank to that spot on the leaderboard and draws the event trend', () => {
+	it('links the region rank to that spot on the leaderboard and shows the season trend', () => {
 		show(
 			view({
 				source: 'ratings',
@@ -195,14 +195,11 @@ describe('team page', () => {
 			'href',
 			'/leaderboards?region=USAZ&team=26670'
 		);
-		expect(within(stat('World rank by aOPR') as HTMLElement).getByRole('link')).toHaveAttribute(
+		expect(within(stat('World rank') as HTMLElement).getByRole('link')).toHaveAttribute(
 			'href',
 			'/leaderboards?team=26670'
 		);
-		expect(stat('aOPR by event')).toHaveTextContent('+20.0 since first event');
-		expect(
-			screen.getByRole('img', { name: 'aOPR at each event: First 50.0, Second 70.0' })
-		).toBeInTheDocument();
+		expect(stat('Season aOPR')).toHaveTextContent('70.0 +20.0 since first event');
 	});
 
 	it('breaks down aOPR by scoring part at each event under the season percentiles', () => {
@@ -222,7 +219,7 @@ describe('team page', () => {
 			screen.getByText((_, node) => node?.tagName === 'DT' && node.textContent === name)
 				.nextElementSibling;
 		expect(stat('Season aOPR')).toHaveTextContent('58.2');
-		expect(stat('World rank by aOPR')).toHaveTextContent('214 of 3,272');
+		expect(stat('World rank')).toHaveTextContent('214 of 3,272');
 		expect(stat('Qual record')).toHaveTextContent('5-0-0 in 1 event');
 	});
 
@@ -298,21 +295,20 @@ describe('team page', () => {
 		expect(within(last).getByText('Endgame')).toBeInTheDocument();
 	});
 
-	it('lists each match with partners, opponents and the score', () => {
+	it('lists each match with both alliances and the score', () => {
 		show();
-		const table = screen.getByRole('table', {
+		const list = screen.getByRole('list', {
 			name: 'Matches for 26670 at Roadrunner - Gilbert Qualifier'
 		});
-		expect(within(table).getByRole('link', { name: 'M10' })).toHaveAttribute(
-			'href',
-			'/events/USAZGIQ/matches/p10'
-		);
-		expect(within(table).getByRole('link', { name: '18420' })).toHaveAttribute(
+		const final = within(list).getByRole('link', { name: 'M10' });
+		expect(final).toHaveAttribute('href', '/events/USAZGIQ/matches/p10');
+		const card = final.closest('li')!;
+		expect(within(card).getByRole('link', { name: /^18420/ })).toHaveAttribute(
 			'href',
 			'/teams/18420'
 		);
-		expect(within(table).getByText('L')).toBeInTheDocument();
-		expect(table).toHaveTextContent('81–178');
+		expect(within(card).getByText('L')).toBeInTheDocument();
+		expect(card.querySelector('.pair')).toHaveTextContent(/^(81–178|178–81)$/);
 	});
 
 	it('leaves out the matches section when no event has match data', () => {
@@ -325,15 +321,15 @@ describe('team page', () => {
 			view({
 				banners: [
 					{ season: '2026-27', award: 'Winner', event: 'Arizona Championship', code: 'USAZCMP' },
-					{ season: '2025-26', award: 'Inspire Award', event: 'Utah Championship', code: null }
+					{ season: '2025-26', award: 'Inspire', event: 'Utah Championship', code: null }
 				]
 			})
 		);
 		const banners = within(screen.getByRole('list', { name: 'Banners' })).getAllByRole('listitem');
 		expect(banners).toHaveLength(2);
-		expect(banners[0]).toHaveTextContent(/2026-27\s*Winner\s*Arizona Championship/);
+		expect(banners[0]).toHaveTextContent(/Winner\s*2026-27 Arizona Championship/);
 		expect(within(banners[0]).getByRole('link')).toHaveAttribute('href', '/events/USAZCMP');
-		expect(banners[1]).toHaveTextContent('Inspire Award');
+		expect(banners[1]).toHaveTextContent('Inspire');
 		expect(within(banners[1]).queryByRole('link')).toBeNull();
 	});
 

@@ -43,7 +43,12 @@ const points = (value: number) => Math.round(value * 100) / 100 || 0;
 
 export function buildSeason(
 	matches: SeasonMatch[],
-	options: { previous: Map<number, PriorRel>; now: number; complete?: boolean }
+	options: {
+		previous: Map<number, PriorRel>;
+		now: number;
+		complete?: boolean;
+		homes?: ReadonlyMap<number, string>;
+	}
 ): SeasonModel {
 	const events = orderEvents(seasonEvents(matches));
 	const run = rateSeason(events, { previous: options.previous });
@@ -100,7 +105,7 @@ export function buildSeason(
 			events: total?.events ?? 1,
 			rank: i + 1,
 			percentile: n > 1 ? Math.round(((n - 1 - i) / (n - 1)) * 10_000) / 10_000 : 1,
-			region: total?.region ?? null
+			region: options.homes?.get(r.team) ?? total?.region ?? null
 		};
 	});
 	return {

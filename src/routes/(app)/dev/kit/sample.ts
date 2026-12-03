@@ -182,11 +182,32 @@ export const phoneFacts: KeyValueItem[] = [
 ];
 
 export const ourMatches: MatchListItem[] = [
-	{ label: 'Q5', status: 'Won', detail: 'with 15058', value: '36–26', state: 'done' },
-	{ label: 'Q14', status: 'Won', detail: 'with 18421', value: '74–26', state: 'done' },
-	{ label: 'Q17', status: 'Won', detail: 'with 2844', value: '61–22', state: 'done' },
-	{ label: 'Q26', status: '1:58 PM', detail: 'Red, with 25620', value: '51%', state: 'next' },
-	{ label: 'Q31', status: '2:31 PM', detail: 'Blue, with 26128', value: '86%', state: 'upcoming' }
+	{ label: 'Q5', status: 'Won', detail: 'with 15058', value: '36–26', state: 'done', tone: 'win' },
+	{
+		label: 'Q14',
+		status: 'Lost',
+		detail: 'with 18421',
+		value: '26–74',
+		state: 'done',
+		tone: 'loss'
+	},
+	{ label: 'Q17', status: 'Won', detail: 'with 2844', value: '61–22', state: 'done', tone: 'win' },
+	{
+		label: 'Q26',
+		status: '1:58 PM',
+		detail: 'Red, with 25620',
+		value: '51%',
+		state: 'next',
+		tone: 'red'
+	},
+	{
+		label: 'Q31',
+		status: '2:31 PM',
+		detail: 'Blue, with 26128',
+		value: '86%',
+		state: 'upcoming',
+		tone: 'blue'
+	}
 ];
 
 export const alerts = [

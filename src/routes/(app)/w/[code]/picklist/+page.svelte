@@ -12,10 +12,6 @@
 	});
 </script>
 
-<svelte:head>
-	<title>Pick list, team tools - PitStop</title>
-</svelte:head>
-
 <PickList
 	{list}
 	showTitle={false}

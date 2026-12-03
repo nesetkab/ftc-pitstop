@@ -4,56 +4,64 @@
 	import { pct } from '#lib/format/pct.ts';
 	import { longDate, time } from '#lib/format/time.ts';
 	import type { Match } from '#lib/types.ts';
-	import Table from '#lib/ui/Table.svelte';
-	import Score from '#lib/ui/Score.svelte';
-	import TeamChip from '#lib/ui/TeamChip.svelte';
+	import MatchCards, { type MatchCard } from '#lib/ui/MatchCards.svelte';
 	import { localDate } from '#lib/format/calendar.ts';
-	import { matchHref } from './matches.ts';
+	import { matchCard } from './matches.ts';
 
 	interface Props {
 		code: string;
 		matches: Match[];
 		timezone: string;
+		names?: ReadonlyMap<number, string>;
 		forecasts?: Record<string, MatchForecast> | null;
 		timing?: EventTiming | null;
 		followed?: ReadonlySet<number>;
 		byDay?: boolean;
+		onpick?: (team: number) => void;
 	}
 
 	let {
 		code,
 		matches,
 		timezone,
+		names,
 		forecasts = null,
 		timing = null,
 		followed = new Set(),
-		byDay = false
+		byDay = false,
+		onpick
 	}: Props = $props();
 
-	const showExpected = $derived(
-		timing !== null &&
-			matches.some((match) => !match.result && timing?.matches[match.key]?.expectedStart)
-	);
 	const showForecast = $derived(
-		forecasts !== null && matches.some((match) => forecasts?.[match.key])
+		forecasts !== null && matches.some((match) => !match.result && forecasts?.[match.key])
 	);
-	const columns = $derived(5 + (showExpected ? 1 : 0) + (showForecast ? 2 : 0));
 
 	const days = $derived.by(() => {
-		const groups: { day: string; matches: Match[] }[] = [];
+		const groups: { day: string; cards: MatchCard[] }[] = [];
 		for (const match of matches) {
 			const day =
 				byDay && match.scheduledTime !== null ? localDate(match.scheduledTime, timezone) : '';
+			const card = cardFor(match);
 			const last = groups.at(-1);
-			if (last && last.day === day) last.matches.push(match);
-			else groups.push({ day, matches: [match] });
+			if (last && last.day === day) last.cards.push(card);
+			else groups.push({ day, cards: [card] });
 		}
 		return groups;
 	});
 
-	function expected(match: Match): number | null {
-		if (match.result) return null;
-		return timing?.matches[match.key]?.expectedStart ?? null;
+	function cardFor(match: Match): MatchCard {
+		const card = matchCard(match, { code, names, followed });
+		const expected = match.result ? null : (timing?.matches[match.key]?.expectedStart ?? null);
+		const when = expected ?? match.scheduledTime;
+		const forecast = forecasts?.[match.key];
+		const sub = when === null ? null : `${expected === null ? '' : '~'}${time(when, timezone)}`;
+		if (match.result || !forecast) return { ...card, sub };
+		return {
+			...card,
+			sub,
+			score: { red: fixed(forecast.red.score, 0), blue: fixed(forecast.blue.score, 0) },
+			predicted: true
+		};
 	}
 
 	function favorite(forecast: MatchForecast) {
@@ -63,113 +71,52 @@
 	}
 </script>
 
-<Table>
-	<caption class="visually-hidden">Match schedule</caption>
-	<thead>
-		<tr>
-			<th class="l" scope="col">Match</th>
-			<th class="l opt" scope="col">Time</th>
-			{#if showExpected}
-				<th class="l opt" scope="col">Expected</th>
-			{/if}
-			<th class="l" scope="col">Red</th>
-			<th class="l" scope="col">Blue</th>
-			<th scope="col">Score</th>
-			{#if showForecast}
-				<th class="opt" scope="col">Predicted</th>
-				<th scope="col">Win chance</th>
-			{/if}
-		</tr>
-	</thead>
+{#snippet chance(card: MatchCard)}
+	{@const forecast = card.predicted ? forecasts?.[card.key] : null}
+	{#if forecast}
+		{@const pick = favorite(forecast)}
+		<span class="chance"><span class={pick.alliance}>{pick.label}</span> {pct(pick.win)}</span>
+	{/if}
+{/snippet}
+
+<div class="schedule">
 	{#each days as group, index (index)}
-		<tbody>
+		<div class="day">
 			{#if group.day}
-				<tr class="day">
-					<th class="l" colspan={columns} scope="rowgroup">{longDate(group.day)}</th>
-				</tr>
+				<h3 class="date">{longDate(group.day)}</h3>
 			{/if}
-			{#each group.matches as match (match.key)}
-				{@const forecast = forecasts?.[match.key]}
-				{@const at = expected(match)}
-				{@const when = at ?? match.scheduledTime}
-				{@const result = match.result}
-				<tr>
-					<td class="l">
-						<a class="label" href={matchHref(code, match)}>{match.label}</a>
-						{#if when !== null}
-							<span class="when">{time(when, timezone)}</span>
-						{/if}
-					</td>
-					<td class="l muted opt">
-						{match.scheduledTime === null ? '' : time(match.scheduledTime, timezone)}
-					</td>
-					{#if showExpected}
-						<td class="l muted opt">{at === null ? '' : time(at, timezone)}</td>
-					{/if}
-					<td class="l">
-						<span class="chips">
-							{#each match.red as entry (entry.team)}
-								<TeamChip number={entry.team} alliance="red" me={followed.has(entry.team)} />
-							{/each}
-						</span>
-					</td>
-					<td class="l">
-						<span class="chips">
-							{#each match.blue as entry (entry.team)}
-								<TeamChip number={entry.team} alliance="blue" me={followed.has(entry.team)} />
-							{/each}
-						</span>
-					</td>
-					<td class="score">
-						{#if result}
-							<Score left={result.red.total} right={result.blue.total} winner={result.winner} />
-						{/if}
-					</td>
-					{#if showForecast}
-						<td class="muted opt">
-							{#if forecast}
-								<Score left={fixed(forecast.red.score, 0)} right={fixed(forecast.blue.score, 0)} />
-							{/if}
-						</td>
-						<td>
-							{#if forecast}
-								{@const pick = favorite(forecast)}
-								<span class={pick.alliance}>{pick.label}</span>
-								{pct(pick.win)}
-							{/if}
-						</td>
-					{/if}
-				</tr>
-			{/each}
-		</tbody>
+			<MatchCards
+				items={group.cards}
+				label={group.day ? `Matches on ${longDate(group.day)}` : 'Match schedule'}
+				extra={showForecast ? chance : undefined}
+				{onpick}
+			/>
+		</div>
 	{/each}
-</Table>
+</div>
 
 <style>
-	.label {
-		font-weight: 600;
+	.schedule {
+		display: grid;
+		gap: 18px;
 	}
 
-	.when {
-		display: none;
-		font-size: 12.5px;
+	.day {
+		display: grid;
+		gap: 6px;
+	}
+
+	.date {
+		margin: 0;
+		font-size: 13px;
+		font-weight: 600;
 		color: var(--text-2);
 	}
 
-	.chips {
-		display: inline-flex;
-		gap: 4px;
-	}
-
-	@media (max-width: 600px) {
-		.when {
-			display: block;
-		}
-
-		.chips {
-			flex-direction: column;
-			align-items: flex-start;
-		}
+	.chance {
+		min-width: 6.5em;
+		text-align: right;
+		color: var(--text-2);
 	}
 
 	.red {
@@ -178,16 +125,5 @@
 
 	.blue {
 		color: var(--blue);
-	}
-
-	tr.day th {
-		padding-top: 18px;
-		color: var(--text-2);
-		font-size: 13px;
-		text-align: left;
-	}
-
-	tbody:first-of-type tr.day th {
-		padding-top: 10px;
 	}
 </style>

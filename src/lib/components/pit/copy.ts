@@ -167,6 +167,7 @@ export function matchItem(
 			detail: match.surrogate ? present([partners, 'surrogate']).join(', ') : partners,
 			value: `${match.score.ours}–${match.score.theirs}`,
 			state: 'done',
+			tone: match.outcome,
 			href
 		};
 	}
@@ -176,6 +177,7 @@ export function matchItem(
 		detail: present([colorName(match.alliance), partners]).join(', '),
 		value: match.win !== null ? pct(match.win) : '',
 		state: match.key === nextKey ? 'next' : 'upcoming',
+		tone: match.alliance,
 		href
 	};
 }

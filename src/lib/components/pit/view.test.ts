@@ -82,6 +82,7 @@ describe('pitView during quals', () => {
 				detail: 'with 15058',
 				value: '36–26',
 				state: 'done',
+				tone: 'win',
 				href: undefined
 			},
 			{
@@ -90,6 +91,7 @@ describe('pitView during quals', () => {
 				detail: 'with 18421',
 				value: '74–26',
 				state: 'done',
+				tone: 'win',
 				href: undefined
 			},
 			{
@@ -98,6 +100,7 @@ describe('pitView during quals', () => {
 				detail: 'with 2844',
 				value: '61–22',
 				state: 'done',
+				tone: 'win',
 				href: undefined
 			},
 			{
@@ -106,6 +109,7 @@ describe('pitView during quals', () => {
 				detail: 'Red, with 25620',
 				value: '',
 				state: 'next',
+				tone: 'red',
 				href: undefined
 			},
 			{
@@ -114,6 +118,7 @@ describe('pitView during quals', () => {
 				detail: 'Blue, with 26128',
 				value: '',
 				state: 'upcoming',
+				tone: 'blue',
 				href: undefined
 			}
 		]);
@@ -332,7 +337,7 @@ describe('pitView after quals', () => {
 			blue: [],
 			pending: 'Winner of M4'
 		});
-		expect(captain.playoff?.position).toBe('Upper bracket round 4');
+		expect(captain.playoff?.position).toBe('Upper final');
 		const lower = pitView({
 			bundle: replayBundle(full, at('M7')),
 			analysis: null,
@@ -340,7 +345,7 @@ describe('pitView after quals', () => {
 			team: 26670
 		});
 		expect(lower.next).toMatchObject({ key: 'p9', pending: 'Winner of M8' });
-		expect(lower.playoff?.position).toBe('Lower bracket round 5');
+		expect(lower.playoff?.position).toBe('Lower final');
 	});
 
 	it('plays the tiebreaker after a tied final', () => {

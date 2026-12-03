@@ -3,7 +3,7 @@
 	import { follows, readFollows } from '#lib/components/follow/follow.svelte.ts';
 	import { SEASON_NAME } from '#lib/seo.ts';
 	import { dismissHint, INTRO_HINT, readHints, showIntro } from '#lib/ui/hints.ts';
-	import Icon from '#lib/ui/Icon.svelte';
+	import Button from '#lib/ui/Button.svelte';
 
 	let mounted = $state(false);
 	let hidden = $state(false);
@@ -30,29 +30,37 @@
 {#if visible}
 	<section class="intro" aria-labelledby="intro-title">
 		<h2 class="visually-hidden" id="intro-title">What PitStop does</h2>
-		<p class="lead">
-			Live FTC results, rankings and aOPR for the <span class="season">{SEASON_NAME}</span> season.
-		</p>
-		<p class="sub">
-			Plus a <a href="#pit">pit display</a> for your TV, a shared
-			<a href="/w">team workspace</a> with a pick list, an
-			<a href="/advancement">advancement tracker</a> and a
-			<a href="/events/strength">strength rating</a> for every event.
-		</p>
-		<button type="button" class="hide" onclick={hide}><Icon name="close" size={12} />Hide</button>
+		<div class="text">
+			<p class="lead">
+				Live FTC results, rankings and aOPR for the <span class="season">{SEASON_NAME}</span> season.
+			</p>
+			<p class="sub">
+				PitStop also has a <a href="#pit">pit display</a> for your TV, a shared
+				<a href="/w">team workspace</a> with a pick list, an
+				<a href="/advancement">advancement tracker</a> and a
+				<a href="/events/strength">strength rating</a> for every event.
+			</p>
+		</div>
+		<Button variant="secondary" class="hide" onclick={hide}>Hide</Button>
 	</section>
 {/if}
 
 <style>
 	.intro {
-		display: grid;
-		justify-items: start;
-		align-content: start;
-		max-width: 680px;
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 16px 40px;
+		padding-bottom: 32px;
+		border-bottom: 1px solid var(--line);
 	}
 
 	:global(:root[data-returning]) .intro {
 		display: none;
+	}
+
+	.text {
+		max-width: 700px;
 	}
 
 	.lead {
@@ -80,41 +88,21 @@
 		text-underline-offset: 3px;
 	}
 
-	.hide {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		margin-top: 8px;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--text-3);
-		font: inherit;
-		font-size: 13px;
-	}
-
-	.hide:hover {
-		color: var(--text);
-		text-decoration: underline;
-		text-underline-offset: 2px;
+	.intro :global(.hide) {
+		flex: none;
 	}
 
 	@media (max-width: 600px) {
+		.intro {
+			flex-direction: column;
+		}
+
 		.lead {
 			font-size: 22px;
 		}
 
 		.sub {
 			font-size: 15px;
-		}
-	}
-
-	@media (pointer: coarse) {
-		.hide {
-			margin-block: -10px;
-			padding-block: 10px;
-			margin-inline: -8px;
-			padding-inline: 8px;
 		}
 	}
 </style>

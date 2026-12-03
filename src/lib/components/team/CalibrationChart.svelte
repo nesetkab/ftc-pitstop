@@ -13,6 +13,7 @@
 		xTitle?: string;
 		yTitle?: string;
 		table?: boolean;
+		size?: number;
 	}
 
 	let {
@@ -20,18 +21,13 @@
 		label,
 		xTitle = 'Predicted chance of winning',
 		yTitle = 'Share of matches won',
-		table = true
+		table = true,
+		size = 300
 	}: Props = $props();
 
-	const side = 300;
-	const margin = { top: 12, right: 14, bottom: 44, left: 48 };
-	const width = margin.left + side + margin.right;
-	const height = margin.top + side + margin.bottom;
 	const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1];
-
-	const x = (value: number) => margin.left + value * side;
-	const y = (value: number) => margin.top + (1 - value) * side;
 	const percent = (value: number) => `${Math.round(value * 100)}%`;
+	const at = (value: number) => Number((value * 100).toFixed(3));
 
 	const biggest = $derived(
 		Math.max(1, ...series.flatMap((entry) => entry.bins.map((bin) => bin.n)))
@@ -42,18 +38,16 @@
 				.filter((bin) => bin.n > 0)
 				.sort((a, b) => a.predicted - b.predicted)
 				.map((bin) => ({
-					cx: x(bin.predicted),
-					cy: y(bin.observed),
-					r: 2.5 + 3.5 * Math.sqrt(bin.n / biggest)
+					cx: at(bin.predicted),
+					cy: at(1 - bin.observed),
+					r: Number((2.5 + 3.5 * Math.sqrt(bin.n / biggest)).toFixed(2))
 				}));
 			return {
 				label: entry.label,
 				style: series.length === 1 ? 1 : index,
 				points,
 				path: points
-					.map(
-						(point, at) => `${at === 0 ? 'M' : 'L'}${point.cx.toFixed(1)},${point.cy.toFixed(1)}`
-					)
+					.map((point, step) => `${step === 0 ? 'M' : 'L'}${point.cx},${point.cy}`)
 					.join(' ')
 			};
 		})
@@ -61,25 +55,38 @@
 </script>
 
 <div class="calibration">
-	<svg viewBox="0 0 {width} {height}" role="img" aria-label={label}>
-		{#each ticks as tick (tick)}
-			<line class="grid" x1={x(0)} x2={x(1)} y1={y(tick)} y2={y(tick)} />
-			<line class="grid" x1={x(tick)} x2={x(tick)} y1={y(0)} y2={y(1)} />
-			<text class="tick" x={x(0) - 8} y={y(tick) + 4} text-anchor="end">{percent(tick)}</text>
-			<text class="tick" x={x(tick)} y={y(0) + 18} text-anchor="middle">{percent(tick)}</text>
-		{/each}
-		<line class="reference" x1={x(0)} y1={y(0)} x2={x(1)} y2={y(1)} />
-		{#each lines as line (line.label)}
-			<path class="line s{line.style}" d={line.path} />
-			{#each line.points as point, index (index)}
-				<circle class="point s{line.style}" cx={point.cx} cy={point.cy} r={point.r} />
+	<div
+		class="frame"
+		style:max-width="{Math.round(size * 1.14) + 86}px"
+		role="img"
+		aria-label={label}
+	>
+		<div class="plot" aria-hidden="true">
+			<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+				{#each ticks as tick (tick)}
+					<line class="grid" x1="0" x2="100" y1={at(1 - tick)} y2={at(1 - tick)} />
+					<line class="grid" x1={at(tick)} x2={at(tick)} y1="0" y2="100" />
+				{/each}
+				<line class="reference" x1="0" y1="100" x2="100" y2="0" />
+				{#each lines as line (line.label)}
+					<path class="line s{line.style}" d={line.path} />
+				{/each}
+			</svg>
+			<svg>
+				{#each lines as line (line.label)}
+					{#each line.points as point, index (index)}
+						<circle class="point s{line.style}" cx="{point.cx}%" cy="{point.cy}%" r={point.r} />
+					{/each}
+				{/each}
+			</svg>
+			{#each ticks as tick (tick)}
+				<span class="tick y" style:top="{at(1 - tick)}%">{percent(tick)}</span>
+				<span class="tick x" style:left="{at(tick)}%">{percent(tick)}</span>
 			{/each}
-		{/each}
-		<text class="axis" x={x(0.5)} y={height - 6} text-anchor="middle">{xTitle}</text>
-		<text class="axis" transform="rotate(-90)" x={-y(0.5)} y="13" text-anchor="middle"
-			>{yTitle}</text
-		>
-	</svg>
+			<span class="axis x">{xTitle}</span>
+			<span class="axis y">{yTitle}</span>
+		</div>
+	</div>
 
 	<ul class="legend">
 		{#each lines as line (line.label)}
@@ -124,10 +131,28 @@
 		min-width: 0;
 	}
 
-	svg {
+	.frame {
 		width: 100%;
-		height: auto;
-		max-width: 440px;
+		padding: 12px 24px 44px 62px;
+		box-sizing: border-box;
+	}
+
+	.plot {
+		position: relative;
+		aspect-ratio: 1;
+	}
+
+	svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	line,
+	path {
+		vector-effect: non-scaling-stroke;
 	}
 
 	.grid {
@@ -164,14 +189,39 @@
 		stroke-width: 1.75;
 	}
 
-	text {
-		font: 500 11px var(--font);
-		fill: var(--text-3);
+	.plot > span {
+		position: absolute;
+		font: 500 var(--fs-xs) / 1 var(--font);
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+		color: var(--text-3);
 	}
 
-	text.axis {
-		fill: var(--text-2);
+	.tick.y {
+		right: calc(100% + 8px);
+		translate: 0 -50%;
+	}
+
+	.tick.x {
+		top: calc(100% + 8px);
+		translate: -50% 0;
+	}
+
+	.plot > .axis {
+		color: var(--text-2);
+	}
+
+	.axis.x {
+		top: calc(100% + 28px);
+		left: 50%;
+		translate: -50% 0;
+	}
+
+	.axis.y {
+		top: 50%;
+		left: -56px;
+		translate: -50% -50%;
+		rotate: -90deg;
 	}
 
 	.legend {

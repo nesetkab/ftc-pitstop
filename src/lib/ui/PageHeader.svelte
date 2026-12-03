@@ -32,7 +32,7 @@
 
 <style>
 	.page-header {
-		--title-h: calc(26px * 1.2);
+		--title-h: calc(var(--fs-title) * 1.2);
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 6px 20px;
@@ -44,14 +44,14 @@
 	}
 
 	h1 {
-		font-size: 26px;
+		font-size: var(--fs-title);
 		line-height: 1.2;
 		letter-spacing: -0.015em;
 		text-wrap: pretty;
 	}
 
 	.meta {
-		font-size: 15px;
+		font-size: var(--fs-md);
 		color: var(--text-2);
 	}
 
@@ -60,7 +60,7 @@
 	}
 
 	.status {
-		font-size: 14px;
+		font-size: var(--fs-body);
 		color: var(--text-2);
 	}
 

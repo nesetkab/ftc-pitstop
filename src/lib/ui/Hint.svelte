@@ -38,7 +38,7 @@
 		gap: 4px 14px;
 		padding: 9px 0 9px 12px;
 		border-left: 2px solid var(--line-2);
-		font-size: 14px;
+		font-size: var(--fs-body);
 		color: var(--text-2);
 	}
 
@@ -55,7 +55,7 @@
 		background: none;
 		color: var(--text-3);
 		font: inherit;
-		font-size: 13px;
+		font-size: var(--fs-sm);
 	}
 
 	button:hover {

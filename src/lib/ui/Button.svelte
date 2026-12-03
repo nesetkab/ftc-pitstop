@@ -42,9 +42,12 @@
 		border-radius: var(--radius-control);
 		background: var(--accent);
 		color: var(--on-accent);
-		font: 500 13px/1 var(--font);
+		font: var(--control-font);
 		text-decoration: none;
 		white-space: nowrap;
+		transition:
+			background-color 150ms ease-out,
+			border-color 150ms ease-out;
 	}
 
 	.primary:hover {
@@ -59,6 +62,7 @@
 	}
 
 	.secondary:hover {
+		border-color: var(--text-3);
 		background: var(--surface);
 	}
 
@@ -73,6 +77,7 @@
 	}
 
 	.secondary:disabled:hover {
+		border-color: var(--line-2);
 		background: transparent;
 	}
 

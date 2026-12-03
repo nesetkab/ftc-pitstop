@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Brand from '#lib/ui/Brand.svelte';
+	import FirstMark from './FirstMark.svelte';
 	import type { TeamBanner } from './team-view.ts';
 
 	interface Props {
@@ -17,9 +18,13 @@
 				class="banner"
 				href={banner.code ? `/events/${banner.code}` : undefined}
 			>
-				<span class="season">{banner.season}</span>
-				<span class="award">{banner.award}</span>
-				<span class="event"><Brand text={banner.event} /></span>
+				<span class="mark"><FirstMark /></span>
+				<span class={['award', { long: banner.award.length > 18 }]}>
+					<span>{banner.award}</span>
+				</span>
+				<span class={['event', { long: banner.event.length >= 30 }]}>
+					<span>{banner.season} <Brand text={banner.event} /></span>
+				</span>
 			</svelte:element>
 		</li>
 	{/each}
@@ -29,35 +34,34 @@
 	.banners {
 		--banner: #bf4f00;
 		--banner-hover: #a84500;
-		--notch: 18px;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: 15px 4px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	li {
-		width: 136px;
-		filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.22));
+		container-type: inline-size;
+		width: 140px;
+		filter: drop-shadow(0 5px 5px rgb(0 0 0 / 0.1));
 	}
 
 	.banner {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 10px;
-		box-sizing: border-box;
-		height: 100%;
-		min-height: 184px;
-		padding: 18px 10px calc(var(--notch) + 16px);
+		aspect-ratio: 140 / 195;
+		padding: 5.714cqw 5.714cqw 0;
+		background: var(--banner);
 		color: #ffffff;
+		font-size: 10cqw;
+		line-height: 1.2;
 		text-align: center;
 		text-decoration: none;
 		text-transform: uppercase;
-		background: var(--banner);
-		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - var(--notch)), 0 100%);
+		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 87.18%, 0 100%);
 	}
 
 	a.banner:hover {
@@ -65,7 +69,7 @@
 	}
 
 	li:has(a:focus-visible) {
-		outline: 2px solid var(--accent);
+		outline: 2px solid var(--text);
 		outline-offset: 3px;
 	}
 
@@ -73,40 +77,58 @@
 		outline: none;
 	}
 
-	.season {
-		font-size: 13px;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		font-variant-numeric: tabular-nums;
+	.mark {
+		flex: none;
+		width: 53.57cqw;
+		height: 32.14cqw;
+		margin-block: 7.143cqw;
+	}
+
+	.award,
+	.event {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		overflow: hidden;
 	}
 
 	.award {
-		font-size: 15px;
-		font-weight: 700;
+		height: 25cqw;
+		margin-block: 2.143cqw;
+		font-weight: 800;
 		font-style: italic;
-		line-height: 1.2;
+	}
+
+	.award.long {
+		font-size: 8.5cqw;
 	}
 
 	.event {
-		font-size: 12px;
+		height: 35.71cqw;
+		font-size: 8.5cqw;
+		font-weight: 500;
 		line-height: 1.3;
-		overflow-wrap: anywhere;
+	}
+
+	.event.long {
+		font-size: 7.5cqw;
+		line-height: 1.1;
+	}
+
+	.award > span,
+	.event > span {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow-wrap: break-word;
 	}
 
 	@media (max-width: 600px) {
-		.banners {
-			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-			gap: 6px;
-		}
-
 		li {
-			width: auto;
-		}
-
-		.banner {
-			min-height: 168px;
-			padding-inline: 8px;
+			width: calc((100% - 8px) / 3);
 		}
 	}
 </style>

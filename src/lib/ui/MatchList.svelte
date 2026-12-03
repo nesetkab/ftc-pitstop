@@ -5,6 +5,7 @@
 		detail?: string;
 		value?: string;
 		state?: 'done' | 'next' | 'upcoming';
+		tone?: 'win' | 'loss' | 'tie' | 'red' | 'blue';
 		href?: string;
 		onpick?: () => void;
 	};
@@ -28,6 +29,14 @@
 			{:else}
 				<b class="label">{item.label}</b>
 			{/if}
+		<li
+			class={[item.state, item.tone]}
+			animate:move={{ duration: 300 }}
+			in:fade={{ duration: 240 }}
+		>
+			<svelte:element this={item.href ? 'a' : 'b'} class="label" href={item.href}>
+				{item.label}
+			</svelte:element>
 			<span class="status">{item.status ?? ''}</span>
 			<span class="detail">{item.detail ?? ''}</span>
 			<span class="value">{item.value ?? ''}</span>
@@ -128,5 +137,22 @@
 	.done .detail,
 	.done .value {
 		color: var(--text-3);
+	}
+
+	.done.win .status {
+		color: var(--accent);
+		font-weight: 600;
+	}
+
+	.done.win .value {
+		color: var(--text-2);
+	}
+
+	.red .label {
+		color: var(--red);
+	}
+
+	.blue .label {
+		color: var(--blue);
 	}
 </style>

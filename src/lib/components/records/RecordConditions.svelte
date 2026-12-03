@@ -148,9 +148,6 @@
 		disabled={rows.length >= RECORD_CONDITION_LIMIT}
 		onclick={() => (rows = [...rows, draft()])}>Add condition</button
 	>
-	<p class="note">
-		Compare any statistic with a number or with another statistic, like Auto more than Teleop.
-	</p>
 	<div class="foot">
 		<Button variant="secondary" disabled={filters.where.length === 0} onclick={() => apply([])}
 			>Clear all</Button
@@ -256,12 +253,6 @@
 		color: var(--text-3);
 		text-decoration: none;
 		cursor: not-allowed;
-	}
-
-	.note {
-		margin: 0;
-		font-size: 12.5px;
-		color: var(--text-3);
 	}
 
 	.foot {

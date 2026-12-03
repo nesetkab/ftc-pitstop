@@ -330,6 +330,7 @@ export interface SearchTeam {
 	city: string | null;
 	state: string | null;
 	country: string | null;
+	region: string | null;
 }
 
 export interface SearchIndex {

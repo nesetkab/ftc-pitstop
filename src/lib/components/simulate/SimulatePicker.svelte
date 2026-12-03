@@ -77,24 +77,23 @@
 	.side {
 		min-width: 0;
 		margin: 0;
-		padding: 12px 14px 14px;
-		border: 1px solid var(--line);
-		border-left-width: 3px;
-		border-radius: var(--radius-control);
-	}
-
-	.side.red {
-		border-left-color: var(--red);
-	}
-
-	.side.blue {
-		border-left-color: var(--blue);
+		padding: 0;
+		border: 0;
 	}
 
 	legend {
-		padding: 0 4px;
+		margin-bottom: 8px;
+		padding: 0;
 		font-size: 14px;
 		font-weight: 600;
+	}
+
+	.red legend {
+		color: var(--red);
+	}
+
+	.blue legend {
+		color: var(--blue);
 	}
 
 	.slots {
@@ -105,6 +104,7 @@
 
 	.vs {
 		align-self: center;
+		margin-top: 26px;
 		font-size: 13px;
 		color: var(--text-3);
 	}

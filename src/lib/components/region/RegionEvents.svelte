@@ -42,7 +42,7 @@
 			label: 'Teams',
 			numeric: true,
 			sort: (event) => event.teams,
-			text: (event) => String(event.teams ?? '—'),
+			cell: teams,
 			hide: 'phone'
 		},
 		{
@@ -51,7 +51,7 @@
 			term: true,
 			numeric: true,
 			sort: (event) => event.strength,
-			text: (event) => fixed(event.strength)
+			cell: strength
 		}
 	];
 </script>
@@ -59,6 +59,14 @@
 {#snippet name(event: RegionEvent)}
 	<a href="/events/{event.code}"><Brand text={event.name} /></a>
 	<span class="sub">{event.place ?? ''}</span>
+{/snippet}
+
+{#snippet teams(event: RegionEvent)}
+	{#if event.teams == null}<span class="faint">–</span>{:else}{event.teams}{/if}
+{/snippet}
+
+{#snippet strength(event: RegionEvent)}
+	{#if event.strength == null}<span class="faint">–</span>{:else}{fixed(event.strength)}{/if}
 {/snippet}
 
 {#snippet type(event: RegionEvent)}

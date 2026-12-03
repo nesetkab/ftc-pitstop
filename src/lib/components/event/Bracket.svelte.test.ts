@@ -167,9 +167,9 @@ describe('Bracket', () => {
 		const upper = screen.getByRole('region', { name: 'Upper bracket' });
 		expect(
 			within(upper)
-				.getAllByText(/^Round/)
+				.getAllByRole('heading', { level: 4 })
 				.map((node) => node.textContent)
-		).toEqual(['Round 1', 'Round 2', 'Round 4']);
+		).toEqual(['Round 1', 'Round 2', 'Upper final']);
 		const m3 = within(upper).getByRole('link', { name: 'M3' });
 		expect(m3).toHaveAttribute('href', '/events/USAZGIQ/matches/p3');
 		const lower = screen.getByRole('region', { name: 'Lower bracket' });
@@ -178,6 +178,11 @@ describe('Bracket', () => {
 				.getAllByRole('link')
 				.map((link) => link.textContent?.trim())
 		).toEqual(['M5', 'M6', 'M8', 'M9']);
+		expect(
+			within(lower)
+				.getAllByRole('heading', { level: 4 })
+				.map((node) => node.textContent)
+		).toEqual(['Round 1', 'Round 2', 'Lower final']);
 		const finals = screen.getByRole('region', { name: 'Finals' });
 		expect(within(finals).getByRole('link', { name: 'M10' })).toBeInTheDocument();
 		expect(within(finals).getAllByRole('row')[1]).toHaveTextContent('178');
@@ -192,7 +197,7 @@ describe('Bracket', () => {
 			within(upper)
 				.getAllByRole('heading', { level: 4 })
 				.map((node) => node.textContent)
-		).toEqual(['Round 1', 'Round 2', 'Round 4']);
+		).toEqual(['Round 1', 'Round 2', 'Upper final']);
 		const m1 = within(upper).getByRole('link', { name: 'M1' }).closest('li')!;
 		const sides = [...m1.querySelectorAll('.slot')].map((slot) =>
 			slot.textContent?.replace(/\s+/g, ' ').trim()
@@ -224,11 +229,13 @@ describe('Bracket', () => {
 		show('USALATQ', bracket);
 		expect(screen.queryByRole('region', { name: 'Upper bracket' })).toBeNull();
 		const finals = screen.getByRole('region', { name: 'Finals' });
+		const head = finals.querySelector('thead th')!;
 		expect(
-			within(finals)
-				.getAllByRole('columnheader')
-				.map((cell) => cell.textContent?.trim())
-		).toEqual(['Alliance', 'F1', 'F2']);
+			within(head as HTMLElement)
+				.getAllByRole('link')
+				.map((link) => link.textContent?.trim())
+		).toEqual(['F1', 'F2']);
+		expect(head.firstElementChild?.firstElementChild).toHaveTextContent('F1');
 		expect(screen.queryByText(/won the event/)).toBeNull();
 	});
 
@@ -247,7 +254,7 @@ describe('Bracket', () => {
 		const bracket = buildBracket(bundle.alliances, bundle.matches) as BracketView;
 		show('USMISOQ', bracket);
 		const finals = screen.getByRole('region', { name: 'Finals' });
-		const m11 = within(finals).getByRole('link', { name: 'M11' }).closest('th')!;
+		const m11 = within(finals).getByRole('link', { name: 'M11' }).closest('.game')!;
 		expect(m11).toHaveTextContent(/M11\s*\d{1,2}:\d{2}\s[AP]M/);
 		expect(screen.getByText('Alliance 3 won M10, so M11 decides the event.')).toBeInTheDocument();
 	});

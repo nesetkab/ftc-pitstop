@@ -18,20 +18,20 @@ function event(code: string, name: string, start: string): TeamMatchEvent {
 				key: 'q1',
 				label: 'Q1',
 				alliance: 'red',
-				partners: [2],
-				opponents: [3, 4],
+				red: [1, 2],
+				blue: [3, 4],
 				score: 90,
 				against: 60,
 				outcome: 'win',
-				parts: null,
 				surrogate: false
 			}
-		]
+		],
+		names: { 3: 'Third Team' }
 	};
 }
 
 describe('team matches', () => {
-	it('builds an older event table only once it is opened', async () => {
+	it('builds an older event list only once it is opened', async () => {
 		render(TeamMatches, {
 			props: {
 				events: [
@@ -42,12 +42,12 @@ describe('team matches', () => {
 			}
 		});
 		expect(
-			screen.getByRole('table', { name: 'Matches for 1 at Later Qualifier' })
+			screen.getByRole('list', { name: 'Matches for 1 at Later Qualifier' })
 		).toBeInTheDocument();
-		expect(screen.queryByRole('table', { name: 'Matches for 1 at Early Meet' })).toBeNull();
+		expect(screen.queryByRole('list', { name: 'Matches for 1 at Early Meet' })).toBeNull();
 		const details = screen.getByText('Early Meet').closest('details') as HTMLDetailsElement;
 		details.open = true;
 		await fireEvent(details, new Event('toggle'));
-		expect(screen.getByRole('table', { name: 'Matches for 1 at Early Meet' })).toBeInTheDocument();
+		expect(screen.getByRole('list', { name: 'Matches for 1 at Early Meet' })).toBeInTheDocument();
 	});
 });

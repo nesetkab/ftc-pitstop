@@ -71,10 +71,13 @@
 		border: 1px solid var(--line-2);
 		border-radius: var(--radius-control);
 		color: var(--text);
-		font: 500 13px/1 var(--font);
+		font: var(--control-font);
 		white-space: nowrap;
 		list-style: none;
 		cursor: pointer;
+		transition:
+			background-color 150ms ease-out,
+			border-color 150ms ease-out;
 	}
 
 	summary::-webkit-details-marker {
@@ -95,6 +98,7 @@
 
 	summary:hover,
 	.menu[open] summary {
+		border-color: var(--text-3);
 		background: var(--surface);
 	}
 

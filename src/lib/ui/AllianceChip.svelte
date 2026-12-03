@@ -13,21 +13,27 @@
 	.chip {
 		display: inline-flex;
 		align-items: center;
-		padding: 3px 8px;
-		border-radius: var(--radius-chip);
-		font-size: 13px;
+		gap: 6px;
+		font-size: var(--fs-sm);
 		font-weight: 500;
 		line-height: 1.45;
 		white-space: nowrap;
 	}
 
+	.chip::before {
+		content: '';
+		flex: none;
+		width: 8px;
+		height: 8px;
+		border-radius: 2px;
+		background: currentColor;
+	}
+
 	.red {
-		background: var(--red-wash);
 		color: var(--red);
 	}
 
 	.blue {
-		background: var(--blue-wash);
 		color: var(--blue);
 	}
 </style>

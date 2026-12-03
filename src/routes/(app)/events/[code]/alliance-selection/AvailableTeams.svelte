@@ -13,10 +13,11 @@
 		table: SelectionTable;
 		me?: number | null;
 		marks?: ReadonlyMap<number, PickMark>;
+		complete?: boolean;
 		eventCode?: string;
 	}
 
-	let { table, me = null, marks, eventCode }: Props = $props();
+	let { table, me = null, marks, complete = false, eventCode }: Props = $props();
 
 	function note(row: TeamRow): string {
 		if (row.status.kind !== 'available') return takenLabel(row.status) ?? '';
@@ -27,7 +28,18 @@
 		return `Captain of alliance ${row.status.captainOf}`;
 	}
 
-	const rows = $derived([...table.available, ...table.taken]);
+	function strength(row: TeamRow): number {
+		const value = table.rated ? row.opr : row.rs;
+		return value ?? Number.NEGATIVE_INFINITY;
+	}
+
+	const rows = $derived(
+		complete
+			? [...table.taken, ...table.available].sort(
+					(a, b) => strength(b) - strength(a) || a.team - b.team
+				)
+			: [...table.available, ...table.taken]
+	);
 </script>
 
 <Table>
@@ -55,7 +67,7 @@
 	</thead>
 	<tbody>
 		{#each rows as row (row.team)}
-			{@const taken = row.status.kind !== 'available'}
+			{@const taken = !complete && row.status.kind !== 'available'}
 			{@const mark = marks?.get(row.team)}
 			<tr class:dim={taken} class:me={row.team === me}>
 				<td class="team wrap"
@@ -82,9 +94,9 @@
 						<td class="opt"></td>
 						<td></td>
 					{:else}
-						<ProbCell p={row.winRound1} shade={false} class="opt" />
-						<ProbCell p={row.reachUpperFinal} shade={false} class="opt" />
-						<ProbCell p={row.winEvent} shade={false} />
+						<ProbCell p={row.winRound1} class="opt" />
+						<ProbCell p={row.reachUpperFinal} class="opt" />
+						<ProbCell p={row.winEvent} />
 					{/if}
 				{/if}
 				<td class="l wrap note opt">{note(row)}</td>

@@ -31,7 +31,7 @@
 				<th scope="col"><Term label="Record" /></th>
 				<th scope="col"><Term label="aOPR" /></th>
 				<th class="l opt" scope="col">Playoffs</th>
-				<th class="l" scope="col"><span class="visually-hidden">Scouting report</span></th>
+				<th scope="col"><span class="visually-hidden">Scouting report</span></th>
 			</tr>
 		</thead>
 		<tbody>
@@ -43,7 +43,7 @@
 					<td>{recordText(row)}</td>
 					<td>{fixed(row.opr)}</td>
 					<td class="l wrap wide opt">{row.playoffs ?? MISSING}</td>
-					<td class="l"><a href="/events/{row.code}/teams/{team}">Report</a></td>
+					<td><a class="report" href="/events/{row.code}/teams/{team}">Report</a></td>
 				</tr>
 			{/each}
 		</tbody>
@@ -53,5 +53,17 @@
 <style>
 	.wide {
 		min-width: 14em;
+	}
+
+	.report {
+		color: var(--text-2);
+		text-decoration: underline;
+		text-decoration-color: var(--line-2);
+		text-underline-offset: 3px;
+	}
+
+	.report:hover {
+		color: var(--text);
+		text-decoration-color: currentColor;
 	}
 </style>

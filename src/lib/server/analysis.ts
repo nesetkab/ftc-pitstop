@@ -43,6 +43,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const RETRY = 10 * MINUTE;
 const DAY_SECONDS = 86_400;
+const HOMES_WAIT_MS = 1_000;
 
 export const RATINGS_POLICY: CachePolicy = { ttl: 3600, maxStale: DAY_SECONDS };
 
@@ -105,7 +106,8 @@ function teamsOf(bundle: EventBundle): number[] {
 }
 
 export interface AnalysisDeps {
-	loaders: Pick<Loaders, 'loadEventBundle' | 'loadSeasonMatches'>;
+	loaders: Pick<Loaders, 'loadEventBundle' | 'loadSeasonMatches'> &
+		Partial<Pick<Loaders, 'loadSeasonTeams' | 'loadSeasonEvents'>>;
 	cache: Cache;
 	previous?: Map<number, PriorRel>;
 	now?: () => number;
@@ -140,13 +142,28 @@ export function createAnalysis(deps: AnalysisDeps) {
 		return analysis;
 	}
 
+	async function loadHomes(): Promise<Map<number, string>> {
+		const [teams, season] = await Promise.all([
+			loaders.loadSeasonTeams?.().catch(() => null),
+			loaders.loadSeasonEvents?.().catch(() => null)
+		]);
+		const regions = new Set(season?.events.map((event) => event.region));
+		const homes = new Map<number, string>();
+		for (const team of teams?.body ?? []) {
+			if (team.region && regions.has(team.region)) homes.set(team.number, team.region);
+		}
+		return homes;
+	}
+
 	async function build(): Promise<SeasonModel> {
+		const homes = loadHomes();
 		const season = await loaders.loadSeasonMatches();
 		if (season.matches.length === 0) throw unavailable('Season matches are unavailable right now');
 		return buildSeason(season.matches, {
 			previous,
 			now: now(),
-			complete: season.missing.length === 0
+			complete: season.missing.length === 0,
+			homes: (await settleWithin(homes, HOMES_WAIT_MS)) ?? new Map()
 		});
 	}
 
@@ -230,7 +247,7 @@ export function createAnalysis(deps: AnalysisDeps) {
 	async function loadSeasonRatings(): Promise<SeasonRatings | null> {
 		try {
 			const value = await cache.get<SeasonRatings>(
-				`analysis:${SEASON}:ratings:v${MODEL_VERSION}`,
+				`analysis:${SEASON}:ratings:v${MODEL_VERSION}:home`,
 				RATINGS_POLICY,
 				async () => {
 					const model = await loadSeasonModel();

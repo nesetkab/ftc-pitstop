@@ -153,8 +153,13 @@ describe('RankingsView', () => {
 		const first = bodyRows(table)[0];
 		const cells = Array.from(first.querySelectorAll('td')).map((cell) => cell.textContent?.trim());
 		expect(cells[0]).toBe('1');
-		expect(cells[3]).toBe('100%');
-		expect(cells.slice(4, 7).every((cell) => /^\d+%$/.test(cell ?? ''))).toBe(true);
+		expect(cells[3]).toBe('100%, best');
+		expect(cells.slice(4, 7).every((cell) => /^\d+%(, best)?$/.test(cell ?? ''))).toBe(true);
+		const won = bodyRows(table).map((row) => row.querySelectorAll('td')[3]);
+		const leads = won.filter((cell) => cell.classList.contains('lead'));
+		expect(leads.length).toBeGreaterThan(0);
+		expect(leads.every((cell) => cell.textContent?.startsWith('100%'))).toBe(true);
+		expect(table.querySelector('th.group')).toHaveTextContent('Pollinator');
 	});
 
 	it('leaves the ranking point view out without match detail', () => {
@@ -184,7 +189,7 @@ describe('RankingsView', () => {
 			'href',
 			'?sort=opr'
 		);
-		expect(within(views).getByRole('link', { name: 'Ranking points' })).toHaveAttribute(
+		expect(within(views).getByRole('link', { name: 'RP' })).toHaveAttribute(
 			'href',
 			'?sort=opr&view=rp'
 		);
@@ -198,10 +203,7 @@ describe('RankingsView', () => {
 		expect(
 			screen.getByRole('table', { name: 'Where ranking points came from' })
 		).toBeInTheDocument();
-		expect(within(views).getByRole('link', { name: 'Ranking points' })).toHaveAttribute(
-			'aria-current',
-			'page'
-		);
+		expect(within(views).getByRole('link', { name: 'RP' })).toHaveAttribute('aria-current', 'page');
 		expect(screen.queryByRole('link', { name: 'Download CSV' })).toBeNull();
 
 		rerender({ ...props, view: 'schedule' });

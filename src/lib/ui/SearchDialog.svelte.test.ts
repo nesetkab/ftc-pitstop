@@ -173,6 +173,23 @@ describe('SearchDialog', () => {
 		expect(screen.getByText('Recent')).toBeInTheDocument();
 	});
 
+	it('starts empty again after a pick so recent results show', async () => {
+		setup();
+		const input = await openAndType('ca');
+		await fireEvent.keyDown(input, { key: 'Enter' });
+		await fireEvent.keyDown(document.body, { key: '/' });
+		expect(screen.getByRole('combobox')).toHaveValue('');
+		expect(await screen.findByText('Recent')).toBeInTheDocument();
+	});
+
+	it('keeps the query after closing with Escape', async () => {
+		setup();
+		const input = await openAndType('ca');
+		await fireEvent.keyDown(input, { key: 'Escape' });
+		await fireEvent.keyDown(document.body, { key: '/' });
+		expect(screen.getByRole('combobox')).toHaveValue('ca');
+	});
+
 	it('clears recent results', async () => {
 		localStorage.setItem(
 			RECENT_KEY,
@@ -205,6 +222,23 @@ describe('SearchDialog', () => {
 		expect(screen.getByText('Sandy, Utah')).toBeInTheDocument();
 		expect(screen.getByText('Day 2 of 2')).toHaveClass('live');
 		expect(screen.getByText('Hive').tagName).toBe('MARK');
+	});
+
+	it('shows where an event is held under its name', async () => {
+		setup(async () => [
+			{
+				type: 'event',
+				label: 'Butte Qualifier',
+				place: 'Butte, MT',
+				aside: 'Nov 20–21',
+				href: '/events/USMTBUQ'
+			}
+		]);
+		await openAndType('butte');
+		const option = screen.getByRole('option');
+		expect(option).toHaveTextContent('Butte Qualifier');
+		expect(option).toHaveTextContent('Butte, MT');
+		expect(option).toHaveTextContent('Nov 20–21');
 	});
 
 	it('filters to teams or events with the buttons above the results', async () => {

@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { time } from '#lib/format/time.ts';
-	import TeamChip from '#lib/ui/TeamChip.svelte';
 	import { SIZES, layoutBracket } from './bracket-layout.ts';
 	import {
 		finalsStatus,
@@ -26,10 +25,27 @@
 		return key ? `/events/${code}/matches/${key}` : undefined;
 	}
 
+	function gameColor(winner: number | null) {
+		if (winner === null) return undefined;
+		return winner === 0 ? 'red' : 'blue';
+	}
+
 	function place(x: number, y: number) {
-		return `left: ${x}px; top: ${y}px;`;
+		return `--x: ${x}px; --y: ${y}px;`;
 	}
 </script>
+
+{#snippet teamList(teams: number[], source: string)}
+	<span class="teams">
+		{#if teams.length > 0}
+			{#each teams as team (team)}
+				<span class={['num', { me: followed.has(team) }]}>{team}</span>
+			{/each}
+		{:else}
+			<span class="source">{source}</span>
+		{/if}
+	</span>
+{/snippet}
 
 {#snippet slot(side: SlotView, color: 'red' | 'blue', match: BracketMatchView)}
 	<div class={['slot', color, { won: side.won, lost: match.played && !side.won }]}>
@@ -37,15 +53,7 @@
 			>{color === 'red' ? 'Red' : 'Blue'}{side.seed === null ? '' : `, alliance ${side.seed}`}</span
 		>
 		<span class="seed" aria-hidden="true">{side.seed === null ? '' : `A${side.seed}`}</span>
-		<span class="teams">
-			{#if side.teams.length > 0}
-				{#each side.teams as team (team)}
-					<TeamChip number={team} alliance={color} me={followed.has(team)} />
-				{/each}
-			{:else}
-				<span class="source">{side.source}</span>
-			{/if}
-		</span>
+		{@render teamList(side.teams, side.source)}
 		<span class="score"
 			>{side.score ?? ''}{#if side.won}<span class="visually-hidden">, won</span>{/if}</span
 		>
@@ -56,7 +64,7 @@
 	<div class="scroll">
 		<div
 			class="canvas"
-			style="width: {layout.width}px; height: {layout.height}px; --box: {layout.box}px; --box-h: {layout.boxHeight}px; --head: {SIZES.head}px; --row: {SIZES.row}px; --finals-head: {layout
+			style="--w: {layout.width}px; --h: {layout.height}px; --box: {layout.box}px; --box-h: {layout.boxHeight}px; --head: {SIZES.head}px; --row: {SIZES.row}px; --finals-head: {layout
 				.finals.head}px; --game: {gameWidth}px;"
 		>
 			<svg
@@ -75,15 +83,16 @@
 				<section class={['part', section.id]} aria-label={section.title}>
 					<h3 class="part-title" style={place(0, section.y)}>{section.title}</h3>
 					{#each section.rounds as round (round.round)}
-						<div class="round">
-							<h4 class="round-title" style={place(round.x, round.y)}>Round {round.round}</h4>
+						<div class="round" style="order: {round.order};">
+							<h4 class="round-title" style={place(round.x, round.y)}>{round.title}</h4>
+							<p class="round-label" aria-hidden="true">{round.label}</p>
 							<ul class="round-matches">
 								{#each round.matches as { match, x, y } (match.series)}
 									<li class="box" data-series={match.series} style={place(x, y)}>
 										<div class="head">
 											<svelte:element
 												this={match.key ? 'a' : 'span'}
-												class="label"
+												class={['label', match.winner]}
 												href={href(match.key)}
 											>
 												{match.label}
@@ -106,7 +115,7 @@
 				<h3 class="part-title" style={place(layout.finals.x, layout.finals.titleY)}>Finals</h3>
 				<table
 					class="series"
-					style="{place(layout.finals.x, layout.finals.y)} width: {layout.finals.width}px;"
+					style="{place(layout.finals.x, layout.finals.y)} --finals-w: {layout.finals.width}px;"
 				>
 					<colgroup>
 						<col />
@@ -116,25 +125,34 @@
 					</colgroup>
 					<thead>
 						<tr>
-							<th scope="col"><span class="visually-hidden">Alliance</span></th>
-							{#each bracket.finals.games as game (game.label)}
-								<th scope="col" class="game">
-									<svelte:element this={game.key ? 'a' : 'span'} href={href(game.key)}>
-										{game.label}
-									</svelte:element>
-									{#if game.ifNeeded}
-										<span class="note">If needed</span>
-									{:else if !game.played && game.time !== null}
-										<span class="note">{time(game.time, timezone)}</span>
-									{/if}
-								</th>
-							{/each}
+							<th scope="colgroup" colspan={bracket.finals.games.length + 1} class="series-head">
+								<span class="games">
+									{#each bracket.finals.games as game (game.label)}
+										<span class="game">
+											<svelte:element
+												this={game.key ? 'a' : 'span'}
+												class={['label', gameColor(game.winner)]}
+												href={href(game.key)}
+											>
+												{game.label}
+											</svelte:element>
+											{#if game.ifNeeded}
+												<span class="when">If needed</span>
+											{:else if !game.played && game.time !== null}
+												<span class="when">{time(game.time, timezone)}</span>
+											{/if}
+										</span>
+									{/each}
+								</span>
+							</th>
 						</tr>
 					</thead>
 					<tbody>
 						{#each bracket.finals.alliances as side, index (index)}
 							<tr
 								class={{
+									red: index === 0,
+									blue: index === 1,
 									champion: side.champion,
 									finalist: bracket.champion !== null && !side.champion
 								}}
@@ -147,15 +165,7 @@
 												<span aria-hidden="true">A{side.seed}</span>
 											{/if}
 										</span>
-										<span class="teams">
-											{#if side.teams.length > 0}
-												{#each side.teams as team (team)}
-													<TeamChip number={team} me={followed.has(team)} />
-												{/each}
-											{:else}
-												<span class="source">{side.source}</span>
-											{/if}
-										</span>
+										{@render teamList(side.teams, side.source)}
 									</span>
 								</th>
 								{#each bracket.finals.games as game (game.label)}
@@ -168,9 +178,8 @@
 											}
 										]}
 									>
-										{game.scores[index] ?? ''}{#if game.winner === index}<span
-												class="visually-hidden">, won</span
-											>{/if}
+										<span class="visually-hidden">{game.label} </span>{game.scores[index] ??
+											''}{#if game.winner === index}<span class="visually-hidden">, won</span>{/if}
 									</td>
 								{/each}
 							</tr>
@@ -200,6 +209,8 @@
 
 	.canvas {
 		position: relative;
+		width: var(--w);
+		height: var(--h);
 		font-size: 14px;
 		font-variant-numeric: tabular-nums;
 	}
@@ -226,6 +237,8 @@
 	.box,
 	.series {
 		position: absolute;
+		top: var(--y);
+		left: var(--x);
 	}
 
 	.part-title {
@@ -247,6 +260,10 @@
 		scroll-snap-align: start;
 	}
 
+	.round-label {
+		display: none;
+	}
+
 	.round-matches {
 		margin: 0;
 		padding: 0;
@@ -258,6 +275,7 @@
 		grid-template-rows: var(--head) var(--row) var(--row);
 		width: var(--box);
 		height: var(--box-h);
+		overflow: hidden;
 		border-radius: var(--radius-panel);
 		background: var(--bg);
 		box-shadow: 0 0 0 1px var(--line);
@@ -270,17 +288,24 @@
 		gap: 8px;
 		padding: 0 10px;
 		font-size: 12.5px;
-		color: var(--text-3);
+		color: var(--text-2);
 	}
 
 	.label {
 		font-weight: 600;
-		color: var(--text-2);
+		color: var(--text);
 		text-decoration: none;
 	}
 
+	.label.red {
+		color: var(--red);
+	}
+
+	.label.blue {
+		color: var(--blue);
+	}
+
 	a.label:hover {
-		color: var(--text);
 		text-decoration: underline;
 	}
 
@@ -298,34 +323,50 @@
 		gap: 8px;
 		align-items: center;
 		padding: 0 10px;
-		border-top: 1px solid var(--line);
 	}
 
+	.red :is(th, td),
 	.slot.red {
-		box-shadow: inset 3px 0 0 var(--red);
+		background: var(--red-wash);
 	}
 
+	.blue :is(th, td),
 	.slot.blue {
-		box-shadow: inset 3px 0 0 var(--blue);
-		border-bottom-left-radius: var(--radius-panel);
+		background: var(--blue-wash);
 	}
 
 	.seed {
 		font-size: 12.5px;
-		color: var(--text-3);
+		color: var(--text-2);
 		white-space: nowrap;
 	}
 
 	.teams {
 		display: flex;
-		gap: 4px;
+		gap: 10px;
 		min-width: 0;
 		overflow: hidden;
 	}
 
+	.num {
+		font-weight: 600;
+		color: var(--text);
+		white-space: nowrap;
+	}
+
+	.num.me {
+		margin: -2px -5px;
+		padding: 2px 5px;
+		border-radius: var(--radius-chip);
+		box-shadow: inset 0 0 0 2px var(--accent);
+		color: var(--accent);
+	}
+
 	.source {
+		overflow: hidden;
 		font-size: 13px;
-		color: var(--text-3);
+		color: var(--text-2);
+		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
@@ -336,15 +377,25 @@
 	}
 
 	.won .score {
-		color: var(--text);
-		font-weight: 600;
+		font-weight: 700;
 	}
 
-	.lost .teams {
+	.red.won .score {
+		color: var(--red);
+	}
+
+	.blue.won .score {
+		color: var(--blue);
+	}
+
+	.lost .teams,
+	.lost .seed {
 		opacity: 0.6;
 	}
 
 	.series {
+		width: var(--finals-w);
+		overflow: hidden;
 		table-layout: fixed;
 		border-collapse: separate;
 		border-spacing: 0;
@@ -368,34 +419,31 @@
 	.series th,
 	.series td {
 		padding: 0 10px;
-		border-top: 1px solid var(--line);
 	}
 
 	.series thead th {
-		border-top: 0;
 		font-size: 12.5px;
-		font-weight: 500;
-		line-height: 16px;
-		color: var(--text-3);
-		text-align: right;
+		font-weight: 400;
+		color: var(--text-2);
+		text-align: left;
 		white-space: nowrap;
 		vertical-align: middle;
 	}
 
-	.series thead a {
-		font-weight: 600;
-		color: var(--text-2);
-		text-decoration: none;
+	.games {
+		display: flex;
+		gap: 16px;
 	}
 
-	.series thead a:hover {
-		color: var(--text);
-		text-decoration: underline;
+	.game {
+		display: flex;
+		gap: 8px;
+		align-items: baseline;
 	}
 
-	.note {
-		display: block;
-		font-weight: 400;
+	.game:only-child {
+		flex: 1;
+		justify-content: space-between;
 	}
 
 	.side {
@@ -416,8 +464,15 @@
 	}
 
 	.game-score.won {
-		color: var(--text);
-		font-weight: 600;
+		font-weight: 700;
+	}
+
+	.red .game-score.won {
+		color: var(--red);
+	}
+
+	.blue .game-score.won {
+		color: var(--blue);
 	}
 
 	.champion .side .seed {
@@ -425,7 +480,8 @@
 		font-weight: 600;
 	}
 
-	.finalist .teams {
+	.finalist .teams,
+	.finalist .seed {
 		opacity: 0.6;
 	}
 
@@ -433,5 +489,76 @@
 		margin: 0;
 		font-size: 14px;
 		color: var(--text-2);
+	}
+
+	@media (max-width: 600px) {
+		.scroll {
+			overflow: visible;
+			padding-bottom: 0;
+		}
+
+		.canvas {
+			display: flex;
+			flex-direction: column;
+			gap: 24px;
+			width: auto;
+			height: auto;
+		}
+
+		.lines,
+		.part:not(.finals) .part-title {
+			display: none;
+		}
+
+		.part:not(.finals) {
+			display: contents;
+		}
+
+		.round,
+		.finals {
+			display: grid;
+			gap: 8px;
+		}
+
+		.finals {
+			order: 999;
+		}
+
+		.part-title,
+		.series {
+			position: static;
+		}
+
+		.round-title {
+			top: 0;
+			left: 0;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+
+		.round-label {
+			display: block;
+			margin: 0;
+			font-size: 15px;
+			font-weight: 600;
+			line-height: 22px;
+		}
+
+		.round-matches {
+			display: grid;
+			gap: 8px;
+		}
+
+		.box {
+			position: relative;
+			inset: auto;
+			width: auto;
+		}
+
+		.series {
+			width: 100%;
+		}
 	}
 </style>

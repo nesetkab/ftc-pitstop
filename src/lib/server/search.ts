@@ -1,4 +1,4 @@
-import { knownRegion, stateName } from '#lib/format/places.ts';
+import { cityName, knownRegion, stateName } from '#lib/format/places.ts';
 import type { EventSummary, SearchIndex, SearchTeam } from '#lib/types.ts';
 
 export interface TeamStanding {
@@ -171,7 +171,13 @@ function prepareTeams(teams: readonly SearchTeam[]): PreparedTeam[] {
 			name: field(normalize(team.name)),
 			place: field(
 				normalize(
-					joined([team.city, team.state, stateName(team.state, team.country), team.country])
+					joined([
+						team.city,
+						cityName(team),
+						team.state,
+						stateName(team.state, team.country),
+						team.country
+					])
 				)
 			)
 		}));

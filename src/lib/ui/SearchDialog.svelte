@@ -232,12 +232,17 @@
 	function onClose() {
 		open = false;
 		if (restoreFocus) opener?.focus();
+		else query = '';
 		opener = null;
 		restoreFocus = true;
 	}
 </script>
 
 <svelte:window onkeydown={onWindowKeydown} />
+
+{#snippet marked(text: string)}{#each highlight(text, query) as part, i (i)}{#if part.hit}<mark
+				>{part.text}</mark
+			>{:else}{part.text}{/if}{/each}{/snippet}
 
 <dialog bind:this={dialog} class="search" aria-labelledby="{id}-title" onclose={onClose}>
 	<div class="box">
@@ -305,11 +310,12 @@
 								onpointermove={() => (active = index)}
 							>
 								<span class="kind"><Icon name={result.type} /></span>
-								<span class="label"
-									>{#each highlight(result.label, query) as part, i (i)}{#if part.hit}<mark
-												>{part.text}</mark
-											>{:else}{part.text}{/if}{/each}</span
-								>
+								<span class="text">
+									<span class="label">{@render marked(result.label)}</span>
+									{#if result.place}
+										<span class="place">{@render marked(result.place)}</span>
+									{/if}
+								</span>
 								{#if result.aside ?? result.meta}
 									<span class={['aside', { live: result.live }]}>
 										{#if result.live}<span class="dot" aria-hidden="true"
@@ -475,7 +481,7 @@
 		align-items: baseline;
 		justify-content: space-between;
 		padding: 6px 10px 4px;
-		font-size: 12.5px;
+		font-size: var(--fs-sm);
 		font-weight: 500;
 		color: var(--text-3);
 	}
@@ -518,14 +524,28 @@
 		color: var(--text);
 	}
 
-	.label {
+	.text {
+		display: flex;
 		flex: 1;
+		flex-direction: column;
 		min-width: 0;
+	}
+
+	.label,
+	.place {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.label {
 		font-size: 15px;
 		font-variant-numeric: tabular-nums;
+	}
+
+	.place {
+		font-size: 13px;
+		color: var(--text-3);
 	}
 
 	mark {
@@ -628,7 +648,33 @@
 		}
 	}
 
+	@media (pointer: coarse), (max-width: 600px) {
+		.option {
+			min-height: 44px;
+		}
+
+		.close {
+			width: 40px;
+			height: 40px;
+		}
+
+		.kinds button,
+		.clear {
+			min-height: 40px;
+		}
+
+		.clear {
+			margin-block: -12px;
+		}
+	}
+
 	@media (max-width: 600px) {
+		.search {
+			width: calc(100vw - 16px);
+			max-height: calc(100dvh - 16px);
+			margin-top: 8px;
+		}
+
 		.aside {
 			max-width: 38%;
 		}

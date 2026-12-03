@@ -4,11 +4,13 @@
 	import Button from '#lib/ui/Button.svelte';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Seo from '#lib/ui/Seo.svelte';
 	import SkeletonRows from '#lib/ui/SkeletonRows.svelte';
 	import { browserWorkspaces } from '#lib/workspace/browser.ts';
 	import type { SharePayload, ShareTool } from '#lib/workspace/schemas.ts';
 	import { saveShared } from '#lib/workspace/save-shared.ts';
 	import { decodeShare } from '#lib/workspace/share.ts';
+	import { siteTitle } from '#lib/seo.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -59,10 +61,7 @@
 	}
 </script>
 
-<svelte:head>
-	<title>{TITLES[data.tool]}</title>
-	<meta name="robots" content="noindex" />
-</svelte:head>
+<Seo title={siteTitle(TITLES[data.tool])} noindex />
 
 {#if phase === 'loading'}
 	<SkeletonRows label="Opening the shared copy." header />

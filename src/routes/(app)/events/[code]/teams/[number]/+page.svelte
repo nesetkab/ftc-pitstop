@@ -7,6 +7,7 @@
 
 	const view = getEventView();
 	const event = $derived(data.bundle.event);
+	const names = $derived(new Map(data.bundle.teams.map((team) => [team.number, team.name])));
 </script>
 
 <p class="back"><a href="/events/{event.code}/teams">All teams at this event</a></p>
@@ -16,6 +17,8 @@
 	code={event.code}
 	timeZone={event.timezone}
 	followed={view.followed}
+	{names}
+	matches={data.bundle.matches}
 />
 
 <p class="more">

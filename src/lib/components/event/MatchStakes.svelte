@@ -3,20 +3,23 @@
 	import type { Team } from '#lib/types.ts';
 	import Table from '#lib/ui/Table.svelte';
 	import TeamCell from '#lib/ui/TeamCell.svelte';
+	import { teamHref } from './matches.ts';
 	import type { Stakes } from './stakes.ts';
 
 	interface Props {
 		stakes: Stakes;
 		teams: Team[];
 		followed?: ReadonlySet<number>;
+		eventCode?: string;
+		titled?: boolean;
 	}
 
-	let { stakes, teams, followed = new Set() }: Props = $props();
+	let { stakes, teams, followed = new Set(), eventCode, titled = false }: Props = $props();
 
 	const names = $derived(new Map(teams.map((team) => [team.number, team.name])));
 </script>
 
-<Table>
+<Table class="stakes">
 	<caption class="visually-hidden">Chance to finish in the top {stakes.spots}</caption>
 	<thead>
 		<tr>
@@ -30,7 +33,11 @@
 		{#each stakes.teams as row (row.team)}
 			<tr class:me={followed.has(row.team)}>
 				<td class="team">
-					<TeamCell number={row.team} name={names.get(row.team)} href="/teams/{row.team}" />
+					<TeamCell
+						number={row.team}
+						name={names.get(row.team)}
+						href={teamHref(row.team, eventCode)}
+					/>
 				</td>
 				<td>{pct(row.now)}</td>
 				<td>{pct(row.win)}</td>
@@ -39,4 +46,6 @@
 		{/each}
 	</tbody>
 </Table>
-<p class="note">Each number is a team's chance to finish in the top {stakes.spots}.</p>
+{#if !titled}
+	<p class="note">Each number is a team's chance to finish in the top {stakes.spots}.</p>
+{/if}

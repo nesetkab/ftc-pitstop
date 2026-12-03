@@ -1,12 +1,18 @@
 <script lang="ts">
 	import Brand from '#lib/ui/Brand.svelte';
-	import type { ReportPart, TeamReport } from '#lib/components/event/report.ts';
-	import { matchHref } from '#lib/components/event/matches.ts';
+	import type {
+		ReportPart,
+		RpKey,
+		TeamReport,
+		UpcomingMatch
+	} from '#lib/components/event/report.ts';
+	import { hasTeam, matchCard, matchHref, sideOf } from '#lib/components/event/matches.ts';
+	import type { Match } from '#lib/types.ts';
 	import { fixed, integer, MISSING, ordinal, pct, record, time } from '#lib/format/index.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Lede from '#lib/ui/Lede.svelte';
 	import Table from '#lib/ui/Table.svelte';
-	import TeamChip from '#lib/ui/TeamChip.svelte';
+	import MatchCards, { type MatchCard } from '#lib/ui/MatchCards.svelte';
 	import Term from '#lib/ui/Term.svelte';
 	import ScoreStrip from './ScoreStrip.svelte';
 
@@ -15,10 +21,22 @@
 		code: string;
 		timeZone: string;
 		followed?: ReadonlySet<number>;
+		names?: ReadonlyMap<number, string>;
+		matches?: Match[];
 		compact?: boolean;
 	}
 
-	let { report, code, timeZone, followed = new Set(), compact = false }: Props = $props();
+	let {
+		report,
+		code,
+		timeZone,
+		followed = new Set(),
+		names,
+		matches = [],
+		compact = false
+	}: Props = $props();
+
+	const OUTCOME = { win: 'W', loss: 'L', tie: 'T' } as const;
 
 	const NESTED = new Set<ReportPart>(['hive', 'flower', 'garden', 'park']);
 	const TERMS: Record<ReportPart, string> = {
@@ -30,6 +48,12 @@
 		garden: 'Garden aOPR',
 		park: 'Park aOPR',
 		tips: 'Tips aOPR'
+	};
+
+	const RP_TERMS: Record<RpKey, string> = {
+		swarm: 'Swarm',
+		pollinator1: 'Poll. 1',
+		pollinator2: 'Poll. 2'
 	};
 
 	const base = $derived(`/events/${code}`);
@@ -45,28 +69,83 @@
 	);
 	const upcoming = $derived(compact ? report.upcoming.slice(0, 4) : report.upcoming);
 
+	function card(match: UpcomingMatch): MatchCard {
+		const red = match.alliance === 'red';
+		const side = (teams: number[]) =>
+			teams.map((team) => ({
+				team,
+				name: names?.get(team) ?? null,
+				href: `${base}/teams/${team}`,
+				me: team === report.team || followed.has(team)
+			}));
+		const { score, opponentScore } = match;
+		return {
+			key: match.key,
+			label: match.label,
+			href: matchHref(code, match),
+			sub: match.time === null ? null : time(match.time, timeZone),
+			red: side(red ? [report.team, ...match.partners] : match.opponents),
+			blue: side(red ? match.opponents : [report.team, ...match.partners]),
+			score:
+				score === null || opponentScore === null
+					? null
+					: {
+							red: integer(red ? score : opponentScore),
+							blue: integer(red ? opponentScore : score)
+						},
+			predicted: true
+		};
+	}
+
+	type Fact = { label: string; value: string; note?: string };
+
 	const facts = $derived.by(() => {
-		const list: string[] = [];
+		const list: Fact[] = [];
 		const { ranking } = report;
 		if (ranking) {
-			const scope = report.league ? ' in the league' : '';
-			list.push(`Ranked ${ordinal(ranking.rank)} of ${report.rankedOf}${scope}`);
+			list.push({ label: 'Rank', value: String(ranking.rank), note: `of ${report.rankedOf}` });
 			if (ranking.played > 0) {
-				list.push(record(ranking.wins, ranking.losses, ranking.ties));
-				list.push(`RS ${fixed(ranking.rs, 2)}`);
+				list.push({ label: 'Record', value: record(ranking.wins, ranking.losses, ranking.ties) });
+				list.push({ label: 'RS', value: fixed(ranking.rs, 2) });
 			}
 		}
 		if (opr) {
-			const word = expected ? 'Expected aOPR' : 'aOPR';
-			list.push(`${word} ${fixed(opr.value)}, ${ordinal(opr.rank)} of ${opr.of} here`);
+			list.push({
+				label: expected ? 'Expected aOPR' : 'aOPR here',
+				value: fixed(opr.value),
+				note: `${ordinal(opr.rank)} of ${opr.of}`
+			});
 		}
 		if (report.season) {
-			list.push(
-				`Season aOPR ${fixed(report.season.opr)}, ${ordinal(report.season.rank)} of ${integer(report.season.of)}`
-			);
+			list.push({
+				label: 'Season aOPR',
+				value: fixed(report.season.opr),
+				note: `${ordinal(report.season.rank)} of ${integer(report.season.of)}`
+			});
 		}
 		return list;
 	});
+
+	const marked = $derived(new Set([report.team, ...followed]));
+	const results = $derived(
+		compact
+			? []
+			: matches
+					.filter((match) => match.result !== null && hasTeam(match, report.team))
+					.map((match) => ({
+						card: { ...matchCard(match, { code, names, followed: marked }), ours: false },
+						outcome: outcomeOf(match)
+					}))
+	);
+	const outcomes = $derived(new Map(results.map((entry) => [entry.card.key, entry.outcome])));
+
+	function outcomeOf(match: Match): keyof typeof OUTCOME | null {
+		const side = sideOf(match, report.team);
+		if (!side || !match.result) return null;
+		const winner = match.result.winner ?? null;
+		if (winner === null) return 'tie';
+		return winner === side ? 'win' : 'loss';
+	}
 
 	function digits(key: ReportPart): number {
 		return key === 'tips' ? 2 : 1;
@@ -81,14 +160,6 @@
 	}
 </script>
 
-{#snippet chips(teams: number[], alliance: 'red' | 'blue')}
-	<span class="chips">
-		{#each teams as team (team)}
-			<TeamChip number={team} {alliance} me={followed.has(team)} href="{base}/teams/{team}" />
-		{/each}
-	</span>
-{/snippet}
-
 <article class={['report', { compact }]} aria-labelledby="report-{report.team}">
 	<header class="head">
 		<div class="title">
@@ -97,11 +168,17 @@
 				{#if report.name}<span class="name"><Brand text={report.name} /></span>{/if}
 			</h2>
 			{#if facts.length > 0}
-				<p class="facts">
-					{#each facts as fact (fact)}<span
-							><span class="dot" aria-hidden="true">·</span>{fact}</span
-						>{/each}
-				</p>
+				<dl class="facts">
+					{#each facts as fact (fact.label)}
+						<div>
+							<dt>{fact.label}</dt>
+							<dd>
+								{fact.value}
+								{#if fact.note}<span class="faint">{fact.note}</span>{/if}
+							</dd>
+						</div>
+					{/each}
+				</dl>
 			{/if}
 		</div>
 		{#if !compact}
@@ -197,11 +274,6 @@
 						</tbody>
 					</Table>
 				{/if}
-				{#if expected}
-					<p class={['note', { 'screen-only': compact }]}>
-						Expected values come from season form before this event.
-					</p>
-				{/if}
 			</section>
 		{/if}
 
@@ -231,61 +303,8 @@
 							<span class="faint">{report.spread.worst.label}</span>
 						</dd>
 					</div>
-				</dl>
-				<ScoreStrip
-					{code}
-					matches={report.played}
-					scale={report.scale}
-					average={report.eventAverage}
-				/>
-				<p class={['note', { 'screen-only': compact }]}>
-					Faded bars are losses. The dashed line is the event average.
-				</p>
-			{:else}
-				<p class="muted">
-					{report.eventStarted ? 'No matches played here.' : 'No matches played yet.'}
-				</p>
-			{/if}
-		</section>
-
-		{#if report.rp || (report.trend && !compact)}
-			<section class="habits" aria-labelledby="rp-{report.team}">
-				{#if report.rp}
-					<h3 class="sec-title" id="rp-{report.team}">Ranking points</h3>
-					<table class="t rp">
-						<thead>
-							<tr>
-								<th class="l" scope="col"><span class="visually-hidden">Ranking point</span></th>
-								<th scope="col">Earned</th>
-								<th scope="col">Rate</th>
-								<th scope="col">Event</th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each report.rp.habits as habit (habit.key)}
-								<tr>
-									<th class="l row" scope="row"
-										><Term
-											label={habit.label}
-											term={habit.key === 'swarm'
-												? 'Swarm'
-												: habit.key === 'pollinator1'
-													? 'Poll. 1'
-													: 'Poll. 2'}
-										/></th
-									>
-									<td>{habit.earned} <span class="faint">of {report.rp.played}</span></td>
-									<td class="strong">{share(habit.earned, report.rp.played)}</td>
-									<td class="muted">{rate(habit.event)}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				{/if}
-				{#if report.trend && !compact}
-					<h3 class="sec-title trend-title">Trend</h3>
-					<dl class="stats">
-						<div>
+					{#if report.trend && !compact}
+						<div class="trend">
 							<dt>First {report.trend.firstCount}</dt>
 							<dd>{integer(report.trend.first)}</dd>
 						</div>
@@ -293,15 +312,47 @@
 							<dt>Last {report.trend.secondCount}</dt>
 							<dd>{integer(report.trend.second)}</dd>
 						</div>
-						{#if report.trend.recent}
-							<div>
-								<dt>Last 3</dt>
-								<dd>{integer(report.trend.recent.average)}</dd>
-							</div>
-						{/if}
-					</dl>
-					<p class="note">Each number is an average alliance score.</p>
-				{/if}
+					{/if}
+				</dl>
+				<ScoreStrip
+					{code}
+					matches={report.played}
+					scale={report.scale}
+					average={report.eventAverage}
+					{compact}
+				/>
+			{:else}
+				<p class="muted">
+					{report.eventStarted ? 'No matches played here.' : 'No matches played yet.'}
+				</p>
+			{/if}
+		</section>
+
+		{#if report.rp}
+			<section class="habits" aria-labelledby="rp-{report.team}">
+				<h3 class="sec-title" id="rp-{report.team}">Ranking points</h3>
+				<table class="t rp">
+					<thead>
+						<tr>
+							<th class="l" scope="col"><span class="visually-hidden">Ranking point</span></th>
+							<th scope="col">Earned</th>
+							<th scope="col">Rate</th>
+							<th scope="col">Event avg</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each report.rp.habits as habit (habit.key)}
+							<tr>
+								<th class="l row" scope="row"
+									><Term label={habit.label} term={RP_TERMS[habit.key]} /></th
+								>
+								<td>{habit.earned} <span class="faint">of {report.rp.played}</span></td>
+								<td class="strong">{share(habit.earned, report.rp.played)}</td>
+								<td class="muted">{rate(habit.event)}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
 			</section>
 		{/if}
 
@@ -313,39 +364,34 @@
 		{/if}
 	</div>
 
+	{#if results.length > 0}
+		<section class="played" aria-labelledby="played-{report.team}">
+			<h3 class="sec-title" id="played-{report.team}">Matches</h3>
+			<MatchCards
+				items={results.map((entry) => entry.card)}
+				label="Matches for {report.team} at this event"
+			>
+				{#snippet extra(item)}
+					{@const outcome = outcomes.get(item.key)}
+					{#if outcome}
+						<span class={['outcome', outcome]}>{OUTCOME[outcome]}</span>
+					{/if}
+				{/snippet}
+			</MatchCards>
+		</section>
+	{/if}
+
 	{#if report.upcoming.length > 0}
 		<section class="upcoming" aria-labelledby="next-{report.team}">
 			<h3 class="sec-title" id="next-{report.team}">Remaining matches</h3>
-			<Table>
-				<thead>
-					<tr>
-						<th class="l" scope="col">Match</th>
-						<th class="l" scope="col">Time</th>
-						<th class="l" scope="col">With</th>
-						<th class="l" scope="col">Against</th>
-						<th scope="col">Predicted</th>
-						<th scope="col">Win chance</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each upcoming as match (match.key)}
-						<tr>
-							<td class="l"><a href={matchHref(code, match)}>{match.label}</a></td>
-							<td class="l muted">{match.time === null ? MISSING : time(match.time, timeZone)}</td>
-							<td class="l">{@render chips(match.partners, match.alliance)}</td>
-							<td class="l"
-								>{@render chips(match.opponents, match.alliance === 'red' ? 'blue' : 'red')}</td
-							>
-							<td class="muted"
-								>{match.score === null
-									? MISSING
-									: `${integer(match.score)}–${integer(match.opponentScore)}`}</td
-							>
-							<td class="strong">{pct(match.win)}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</Table>
+			<MatchCards items={upcoming.map(card)} label="Remaining matches for {report.team}">
+				{#snippet extra(item)}
+					{@const chance = upcoming.find((match) => match.key === item.key)?.win ?? null}
+					{#if chance !== null}
+						<span class="chance">{pct(chance)} to win</span>
+					{/if}
+				{/snippet}
+			</MatchCards>
 		</section>
 	{/if}
 </article>
@@ -389,19 +435,43 @@
 	.facts {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 2px 0;
-		margin-left: -20px;
-		clip-path: inset(0 0 0 20px);
-		font-size: 14px;
-		color: var(--text-2);
-		font-variant-numeric: tabular-nums;
+		gap: 8px 28px;
+		margin: 4px 0 0;
 	}
 
-	.dot {
-		display: inline-block;
-		width: 20px;
+	.facts div {
+		display: grid;
+		gap: 2px;
+	}
+
+	.facts dt {
+		font-size: 12.5px;
 		color: var(--text-3);
+	}
+
+	.facts dd {
+		font-size: 16px;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.facts .faint {
+		font-size: 13px;
+		font-weight: 400;
+	}
+
+	.outcome {
+		display: inline-block;
+		width: 1.6em;
+		font-weight: 600;
 		text-align: center;
+	}
+
+	.outcome.loss,
+	.outcome.tie {
+		font-weight: 500;
+		color: var(--text-3);
 	}
 
 	.actions {
@@ -422,9 +492,14 @@
 
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-		gap: 28px 40px;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 36px 48px;
 		align-items: start;
+	}
+
+	.report:not(.compact) .consistency {
+		grid-column: 1 / -1;
+		order: -1;
 	}
 
 	section {
@@ -479,17 +554,12 @@
 		font-weight: 400;
 	}
 
-	.trend-title {
-		margin-top: 12px;
+	.stats .trend {
+		padding-left: 28px;
+		border-left: 1px solid var(--line);
 	}
 
-	.chips {
-		display: inline-flex;
-		flex-wrap: wrap;
-		gap: 4px;
-	}
-
-	.upcoming a {
+	.chance {
 		font-weight: 600;
 	}
 
@@ -507,7 +577,11 @@
 	}
 
 	.compact .facts {
-		font-size: 13px;
+		gap: 4px 20px;
+	}
+
+	.compact .facts dd {
+		font-size: 14px;
 	}
 
 	.compact .takeaways {
@@ -546,9 +620,32 @@
 		font-size: 13px;
 	}
 
+	@media screen and (min-width: 761px) {
+		.compact .grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media screen and (max-width: 860px) {
+		.report:not(.compact) .grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
 	@media (max-width: 600px) {
 		.actions {
 			width: 100%;
+		}
+
+		.report:not(.compact) .stats {
+			display: grid;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 12px 16px;
+		}
+
+		.stats .trend {
+			padding-left: 0;
+			border-left: 0;
 		}
 
 		th.row {
@@ -574,8 +671,17 @@
 			font-size: 17px;
 		}
 
-		.facts {
-			font-size: 11px;
+		.facts dd {
+			font-size: 12px;
+		}
+
+		.facts dt,
+		.facts .faint {
+			font-size: 9.5px;
+		}
+
+		.played {
+			display: none;
 		}
 
 		.takeaways {
@@ -587,27 +693,14 @@
 			font-size: 11px;
 		}
 
-		.compact :global(svg.strip) {
-			width: auto;
-			height: 76px;
-		}
-
 		.grid {
 			grid-template-columns: 1fr 1fr;
 			gap: 10px 24px;
 		}
 
-		.parts {
-			grid-row: span 2;
-		}
-
 		.compact .grid {
 			grid-template-columns: 1.1fr 1fr 0.9fr;
 			gap: 8px 20px;
-		}
-
-		.screen-only {
-			display: none;
 		}
 
 		.report.compact :global(table.t td),

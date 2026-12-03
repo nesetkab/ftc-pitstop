@@ -40,4 +40,18 @@ describe('LeaderboardTable', () => {
 		expect(target).toHaveAttribute('aria-current', 'true');
 		expect(target).toHaveClass('target');
 	});
+
+	it('keeps aOPR and one more stat on phone', () => {
+		const phoneHidden = (sort: string) => {
+			cleanup();
+			const filters = parseFilters(new URLSearchParams(sort ? `sort=${sort}` : ''));
+			render(LeaderboardTable, { props: { rows: [row(3747, 90)], start: 0, filters } });
+			return ['aOPR', 'Auto', 'Teleop', 'Tips', 'Matches'].filter((name) =>
+				screen.getByRole('columnheader', { name }).classList.contains('hide-phone')
+			);
+		};
+		expect(phoneHidden('')).toEqual(['Teleop', 'Tips', 'Matches']);
+		expect(phoneHidden('teleop')).toEqual(['Auto', 'Tips', 'Matches']);
+		expect(phoneHidden('matches')).toEqual(['Auto', 'Teleop', 'Tips']);
+	});
 });

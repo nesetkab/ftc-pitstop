@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { fixed, integer, MISSING, record, signed } from '#lib/format/index.ts';
 	import { regionName } from '#lib/format/places.ts';
-	import TrendSpark from './TrendSpark.svelte';
 	import type { ChartPoint, TeamPageData } from './team-view.ts';
 
 	interface Props {
@@ -21,21 +20,15 @@
 </script>
 
 <dl class="stats">
-	<div class="lead">
-		<dt>Season aOPR</dt>
-		<dd>{fixed(stats.opr)}</dd>
-	</div>
-	{#if change !== null}
-		<div class="spark">
-			<dt>aOPR by event</dt>
-			<dd class="trend">
-				<TrendSpark points={trend} width={150} height={44} />
-				<small>{signed(change)} since first event</small>
-			</dd>
-		</div>
-	{/if}
 	<div>
-		<dt>World rank by aOPR</dt>
+		<dt>Season aOPR</dt>
+		<dd>
+			{fixed(stats.opr)}
+			{#if change !== null}<small>{signed(change)} since first event</small>{/if}
+		</dd>
+	</div>
+	<div>
+		<dt>World rank</dt>
 		<dd>
 			{#if stats.rank !== null && stats.of !== null}
 				{#if worldHref}
@@ -77,15 +70,14 @@
 	.stats {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 16px 36px;
+		gap: 16px 48px;
 		margin: 0;
 	}
 
 	.stats div {
-		display: flex;
-		flex-direction: column-reverse;
-		gap: 2px;
+		display: grid;
+		gap: 4px;
+		min-width: 0;
 	}
 
 	dt {
@@ -95,50 +87,34 @@
 
 	dd {
 		margin: 0;
-		font-size: 22px;
+		font-size: 26px;
 		font-weight: 600;
+		line-height: 1.1;
+		letter-spacing: -0.01em;
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
 
-	dd a {
+	a {
+		color: inherit;
 		text-decoration: underline;
 		text-decoration-color: var(--line-2);
 		text-underline-offset: 4px;
 	}
 
-	dd a:hover,
-	dt a:hover {
+	dt a {
+		text-underline-offset: 3px;
+	}
+
+	a:hover {
 		text-decoration-color: currentColor;
 	}
 
-	dt a {
-		color: inherit;
-		text-decoration: underline;
-		text-decoration-color: var(--line-2);
-	}
-
-	.lead dd {
-		font-size: 52px;
-		line-height: 1;
-		letter-spacing: -0.03em;
-	}
-
-	.lead dt {
-		font-size: 14px;
-	}
-
-	.spark dt {
-		color: var(--text-3);
-	}
-
-	.trend {
-		display: grid;
-		gap: 2px;
-	}
-
 	small {
+		margin-left: 2px;
 		font-size: 13px;
 		font-weight: 500;
+		letter-spacing: 0;
 		color: var(--text-2);
 	}
 
@@ -146,15 +122,16 @@
 		.stats {
 			display: grid;
 			grid-template-columns: repeat(2, minmax(0, 1fr));
-			gap: 14px 20px;
+			gap: 18px 20px;
 		}
 
-		.lead dd {
-			font-size: 44px;
+		dd {
+			font-size: 22px;
 		}
 
-		.stats > div:last-child:nth-child(odd) {
-			grid-column: 1 / -1;
+		dd small {
+			display: block;
+			margin: 4px 0 0;
 		}
 	}
 </style>

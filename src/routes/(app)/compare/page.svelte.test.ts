@@ -156,12 +156,12 @@ describe('compare page', () => {
 			'href',
 			'/events/BBB/matches/p1'
 		);
-		const matches = screen.getByRole('table', { name: 'Matches with two or more of these teams' });
+		const matches = screen.getByRole('list', { name: 'Matches at Gilbert Qualifier' });
 		expect(within(matches).getByRole('link', { name: 'Q2' })).toHaveAttribute(
 			'href',
 			'/events/BBB/matches/q2'
 		);
-		expect(within(matches).getByText('Nov 14 at Gilbert Qualifier')).toBeInTheDocument();
+		expect(screen.getByRole('heading', { name: 'Gilbert Qualifier Nov 14' })).toBeInTheDocument();
 		const shared = screen.getByRole('table', {
 			name: 'Events where two or more of these teams were entered'
 		});
@@ -185,7 +185,7 @@ describe('compare page', () => {
 			name: 'Points by part for each pair, against an average pair'
 		});
 		const autoRow = within(parts).getByRole('row', { name: /Auto/ });
-		expect(within(autoRow).getByText('100 83%')).toBeInTheDocument();
+		expect(within(autoRow).getByText('83% from 100')).toBeInTheDocument();
 		expect(within(autoRow).getByText('16.0')).toBeInTheDocument();
 		expect(screen.getByText('100 brings 83% of the combined auto points.')).toBeInTheDocument();
 	});

@@ -1,17 +1,15 @@
 <script lang="ts">
-	import { record, shortDate } from '#lib/format/index.ts';
+	import { record } from '#lib/format/index.ts';
 	import EmptyState from '#lib/ui/EmptyState.svelte';
-	import Score from '#lib/ui/Score.svelte';
 	import Table from '#lib/ui/Table.svelte';
-	import type { Meeting, PairRecord, Tally } from './compare.ts';
+	import type { PairRecord, Tally } from './compare.ts';
 
 	interface Props {
 		pairs: PairRecord[];
-		meetings: Meeting[];
-		numbers: number[];
+		played: boolean;
 	}
 
-	let { pairs, meetings, numbers }: Props = $props();
+	let { pairs, played }: Props = $props();
 
 	const count = (tally: Tally) => tally.wins + tally.losses + tally.ties;
 
@@ -30,7 +28,7 @@
 	}
 </script>
 
-{#if meetings.length === 0}
+{#if !played}
 	<EmptyState title="These teams have not played in the same match this season." />
 {:else}
 	<Table>
@@ -51,52 +49,11 @@
 						{together(pair)}
 						{#if pair.best}
 							<span class="best"
-								>best score {pair.best.score} in
+								>Best score {pair.best.score} in
 								<a href="/events/{pair.best.code}/matches/{pair.best.key}">{pair.best.label}</a
 								></span
 							>
 						{/if}
-					</td>
-				</tr>
-			{/each}
-		</tbody>
-	</Table>
-	<Table>
-		<caption class="visually-hidden">Matches with two or more of these teams</caption>
-		<thead>
-			<tr>
-				<th class="l opt" scope="col">Event</th>
-				<th class="l" scope="col">Match</th>
-				<th class="l" scope="col">Red</th>
-				<th class="l" scope="col">Blue</th>
-				<th scope="col">Score</th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each meetings as meeting (`${meeting.code}:${meeting.key}`)}
-				<tr>
-					<td class="l event opt">
-						<a href="/events/{meeting.code}">{meeting.event}</a>
-						<span class="date">{shortDate(meeting.start)}</span>
-					</td>
-					<td class="l">
-						<a class="match" href="/events/{meeting.code}/matches/{meeting.key}">{meeting.label}</a>
-						<span class="phone">{shortDate(meeting.start)} at {meeting.event}</span>
-					</td>
-					{#each ['red', 'blue'] as const as color (color)}
-						<td class="l">
-							<span class="chips">
-								{#each meeting[color] as team (team)}
-									<a
-										class={['chip', color, { other: !numbers.includes(team) }]}
-										href="/teams/{team}">{team}</a
-									>
-								{/each}
-							</span>
-						</td>
-					{/each}
-					<td class="score">
-						<Score left={meeting.redScore} right={meeting.blueScore} winner={meeting.winner} />
 					</td>
 				</tr>
 			{/each}
@@ -132,57 +89,6 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.event {
-		max-width: 280px;
-	}
-
-	.event a {
-		display: block;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.date {
-		font-size: 12.5px;
-		color: var(--text-3);
-	}
-
-	.match {
-		font-weight: 600;
-	}
-
-	.phone {
-		display: none;
-	}
-
-	.chips {
-		display: inline-flex;
-		gap: 4px;
-	}
-
-	.chip {
-		display: inline-block;
-		min-width: calc(var(--team-digits) + 12px);
-		padding: 2px 6px;
-		border-radius: var(--radius-chip);
-		font-weight: 600;
-		text-align: center;
-	}
-
-	.chip.red {
-		background: var(--red-wash);
-	}
-
-	.chip.blue {
-		background: var(--blue-wash);
-	}
-
-	.chip.other {
-		background: transparent;
-		color: var(--text-2);
-		font-weight: 400;
-	}
-
 	@media (max-width: 600px) {
 		th.pair {
 			min-width: 76px;
@@ -192,25 +98,6 @@
 
 		.pin {
 			box-shadow: inset -1px 0 var(--line);
-		}
-
-		.phone {
-			display: block;
-			max-width: 34vw;
-			overflow: hidden;
-			font-size: 12.5px;
-			color: var(--text-3);
-			text-overflow: ellipsis;
-		}
-
-		.chips {
-			flex-direction: column;
-			align-items: flex-start;
-		}
-
-		.chip {
-			min-width: calc(var(--team-digits) + 8px);
-			padding-inline: 4px;
 		}
 	}
 </style>

@@ -2,9 +2,9 @@
 	import Term from '#lib/ui/Term.svelte';
 	import { fixed, signed } from '#lib/format/number.ts';
 	import type { Match, Team } from '#lib/types.ts';
-	import AllianceChip from '#lib/ui/AllianceChip.svelte';
 	import Table from '#lib/ui/Table.svelte';
 	import TeamCell from '#lib/ui/TeamCell.svelte';
+	import { teamHref } from './matches.ts';
 	import type { RankShift } from './standings.ts';
 
 	type Shift = { before: number; after: number };
@@ -15,9 +15,19 @@
 		ranks?: ReadonlyMap<number, RankShift> | null;
 		oprs?: Record<number, Shift> | null;
 		followed?: ReadonlySet<number>;
+		eventCode?: string;
 	}
 
-	let { match, teams, ranks = null, oprs = null, followed = new Set() }: Props = $props();
+	let {
+		match,
+		teams,
+		ranks = null,
+		oprs = null,
+		followed = new Set(),
+		eventCode
+	}: Props = $props();
+
+	const NAMES = { red: 'Red', blue: 'Blue' };
 
 	const names = $derived(new Map(teams.map((team) => [team.number, team.name])));
 	const rows = $derived(
@@ -41,12 +51,11 @@
 	}
 </script>
 
-<Table>
+<Table class="impact">
 	<caption class="visually-hidden">What this match changed</caption>
 	<thead>
 		<tr>
 			<th class="l" scope="col">Team</th>
-			<th class="l opt" scope="col">Alliance</th>
 			{#if showRank}
 				<th scope="col">Rank</th>
 				<th class="l opt" scope="col"><span class="visually-hidden">Rank change</span></th>
@@ -60,10 +69,14 @@
 	<tbody>
 		{#each rows as row (row.team)}
 			<tr class:me={followed.has(row.team)}>
-				<td class="team">
-					<TeamCell number={row.team} name={names.get(row.team)} href="/teams/{row.team}" />
+				<td class={['team', row.color]}>
+					<span class="visually-hidden">{NAMES[row.color]}</span>
+					<TeamCell
+						number={row.team}
+						name={names.get(row.team)}
+						href={teamHref(row.team, eventCode)}
+					/>
 				</td>
-				<td class="l opt"><AllianceChip alliance={row.color} /></td>
 				{#if showRank}
 					{#if row.rank}
 						<td>{row.rank.before ?? '—'} → {row.rank.after}</td>
@@ -88,6 +101,14 @@
 </Table>
 
 <style>
+	.red :global(b) {
+		color: var(--red);
+	}
+
+	.blue :global(b) {
+		color: var(--blue);
+	}
+
 	@media (max-width: 600px) {
 		.was {
 			display: none;

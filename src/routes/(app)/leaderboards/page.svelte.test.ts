@@ -426,6 +426,24 @@ describe('leaderboard filters', () => {
 		expect(panel).not.toContainElement(screen.getByLabelText('Find a team'));
 	});
 
+	it('tucks the less used filters behind More filters and opens it when one is set', async () => {
+		show();
+		const more = screen.getByRole('button', { name: 'More filters' });
+		expect(more).toHaveAttribute('aria-expanded', 'false');
+		const tucked = document.getElementById(more.getAttribute('aria-controls')!);
+		expect(tucked).toContainElement(screen.getByLabelText('Country'));
+		expect(tucked).toContainElement(screen.getByLabelText('Minimum matches'));
+		expect(tucked).not.toContainElement(screen.getByLabelText('Region'));
+		await fireEvent.click(more);
+		expect(more).toHaveAttribute('aria-expanded', 'true');
+		cleanup();
+		show({ filters: { ...base.filters, min: 10 } });
+		expect(screen.getByRole('button', { name: 'More filters' })).toHaveAttribute(
+			'aria-expanded',
+			'true'
+		);
+	});
+
 	it('shows no summary when no filter is set', () => {
 		show();
 		expect(screen.getByRole('button', { name: 'Filters' }).nextElementSibling).toBeNull();

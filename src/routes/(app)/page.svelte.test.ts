@@ -148,7 +148,8 @@ describe('home page', () => {
 
 	it('offers a team search to follow when none are followed', async () => {
 		show({ today, week });
-		expect(await screen.findByRole('heading', { name: 'Your teams' })).toBeInTheDocument();
+		expect(await screen.findByRole('heading', { name: 'Follow a team' })).toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Your teams' })).not.toBeInTheDocument();
 		expect(screen.getByRole('searchbox', { name: 'Team number or name' })).toBeInTheDocument();
 	});
 
@@ -172,7 +173,7 @@ describe('home page', () => {
 		expect(screen.queryByRole('region', { name: 'What PitStop does' })).not.toBeInTheDocument();
 		cleanup();
 		show({ today, week });
-		await screen.findByRole('heading', { name: 'Your teams' });
+		await screen.findByRole('heading', { name: 'Follow a team' });
 		expect(screen.queryByRole('region', { name: 'What PitStop does' })).not.toBeInTheDocument();
 	});
 
@@ -210,8 +211,15 @@ describe('home page', () => {
 			}
 		});
 		const highest = screen.getByRole('list', { name: 'Highest scores today' });
-		expect(within(highest).getByRole('link')).toHaveAttribute('href', '/events/USAZGIQ/matches/p7');
-		expect(within(highest).getByRole('link')).toHaveTextContent('288–155 M7 at Gilbert Qualifier');
+		expect(within(highest).getByRole('link', { name: 'M7' })).toHaveAttribute(
+			'href',
+			'/events/USAZGIQ/matches/p7'
+		);
+		expect(within(highest).getByRole('link', { name: 'Gilbert Qualifier' })).toHaveAttribute(
+			'href',
+			'/events/USAZGIQ'
+		);
+		expect(highest.querySelector('.pair')).toHaveTextContent('288–155');
 		expect(screen.queryByText(/Closest games|Upsets|Won by 2|18% chance/)).not.toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'More records' })).toHaveAttribute(
 			'href',

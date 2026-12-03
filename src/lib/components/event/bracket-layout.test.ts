@@ -51,6 +51,17 @@ describe('layoutBracket', () => {
 		const lower = layout.sections[1];
 		expect(upper.rounds.map((round) => round.round)).toEqual([1, 2, 4]);
 		expect(lower.rounds.map((round) => round.round)).toEqual([3, 4, 5]);
+		expect(upper.rounds.map((round) => round.title)).toEqual(['Round 1', 'Round 2', 'Upper final']);
+		expect(lower.rounds.map((round) => round.title)).toEqual(['Round 1', 'Round 2', 'Lower final']);
+		const stacked = [...upper.rounds, ...lower.rounds].sort((a, b) => a.order - b.order);
+		expect(stacked.map((round) => round.label)).toEqual([
+			'Upper round 1',
+			'Upper round 2',
+			'Lower round 1',
+			'Upper final',
+			'Lower round 2',
+			'Lower final'
+		]);
 		const m7 = at(layout, 7);
 		const m3 = at(layout, 3);
 		const m4 = at(layout, 4);

@@ -107,12 +107,13 @@ export function groupAwards(awards: Award[]): AwardGroup[] {
 	return result;
 }
 
-export function noAwardsText(type: EventType): { title: string; body?: string } {
+export function noAwardsText(type: EventType, finished = false): { title: string; body?: string } {
 	if (type === 'LeagueMeet') {
 		return {
 			title: "League meets don't give awards.",
 			body: 'Awards are handed out at the league tournament.'
 		};
 	}
+	if (finished) return { title: 'No awards were posted for this event.' };
 	return { title: 'No awards have been announced yet.' };
 }

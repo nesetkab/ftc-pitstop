@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { teamSeason } from '#lib/components/team/fixtures.ts';
+import { eventSummary, teamSeason } from '#lib/components/team/fixtures.ts';
 import { createAnalysis } from '#lib/server/analysis.ts';
 import { createCache, redisStore } from '#lib/server/cache.ts';
 import { createCompare } from '#lib/server/compare.ts';
@@ -53,6 +53,10 @@ async function seed(redis: FakeRedis) {
 	await redis.set(`pitstop:cache:scout:2026:matches:v2:${WEEK}`, JSON.stringify(week), {
 		ex: 3600
 	});
+	const events = { body: [eventSummary({ region: 'USAZ' })], lastModified: null, fetchedAt: LIVE };
+	await redis.set('pitstop:cache:scout:2026:events', JSON.stringify(events), { ex: 3600 });
+	const teams = { body: [], lastModified: null, fetchedAt: LIVE };
+	await redis.set('pitstop:cache:ftc:2026:teams:all:v2', JSON.stringify(teams), { ex: 3600 });
 	for (const number of [first, second]) {
 		const entry = { body: teamSeason(number, `Team ${number}`), lastModified: null, fetchedAt: LIVE };
 		await redis.set(`pitstop:cache:scout:2026:team:${number}`, JSON.stringify(entry), {
@@ -62,14 +66,14 @@ async function seed(redis: FakeRedis) {
 }
 
 describe('redis commands for a compare page', () => {
-	it('reads teams, ratings and season matches in one batch and nothing once warm', async () => {
+	it('reads teams, ratings, season matches and home regions in two batches, then nothing', async () => {
 		const redis = createFakeRedis(() => LIVE);
 		await seed(redis);
 		const compare = instance(redis);
 		const before = redis.calls.length;
 		const result = await compare([first, second]);
 		const reads = redis.calls.slice(before).filter((call) => call !== 'set');
-		expect(reads).toEqual(['mget']);
+		expect(reads).toEqual(['mget', 'mget']);
 		expect(result.view.history).toBe(true);
 		expect(result.view.meetings.length).toBeGreaterThan(0);
 		expect(result.view.fit?.alliances).toHaveLength(1);

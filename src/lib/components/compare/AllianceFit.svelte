@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { oprTerm } from '#lib/format/glossary.ts';
 	import { fixed, integer } from '#lib/format/index.ts';
+	import { pct } from '#lib/format/pct.ts';
 	import { PART_LABELS } from '#lib/game/biobuzz.ts';
-	import ProbCell from '#lib/ui/ProbCell.svelte';
 	import Table from '#lib/ui/Table.svelte';
 	import Term from '#lib/ui/Term.svelte';
 	import { partLead, type Alliance, type Fit, type FitPart } from './fit.ts';
-	import Legend from '#lib/ui/Legend.svelte';
 
 	interface Props {
 		fit: Fit;
@@ -36,7 +35,28 @@
 			{ part: 'tips', label: PART_LABELS.tips, term: oprTerm(PART_LABELS.tips), count: true }
 		];
 
+	const COLUMNS = ['score', 'swarm', 'pollinator1', 'pollinator2'] as const;
+
+	type SummaryColumn = (typeof COLUMNS)[number];
+
+	function summary(alliance: Alliance, column: SummaryColumn): string {
+		return column === 'score' ? integer(alliance.score) : pct(alliance.chances[column]);
+	}
+
+	const leads = $derived(
+		new Map(
+			COLUMNS.map((column) => {
+				const values = fit.alliances.map((alliance) =>
+					column === 'score' ? alliance.score : alliance.chances[column]
+				);
+				const top = fit.alliances[values.indexOf(Math.max(...values))];
+				return [column, fit.alliances.length > 1 && top ? summary(top, column) : null];
+			})
+		)
+	);
+
 	const best = $derived(fit.alliances[0] ?? null);
+	const crowded = $derived(fit.alliances.length > 2);
 	const pairName = (alliance: Alliance) => alliance.teams.join(' + ');
 	const averagePair = (part: FitPart) => fit.average[part] * 2;
 	const averageScore = $derived(averagePair('auto') + averagePair('teleop'));
@@ -48,101 +68,131 @@
 </script>
 
 {#if best}
-	<p class="lead">
-		{#if fit.alliances.length === 1}
-			Together, {pairName(best)} would score about <b>{integer(best.score)}</b> points per match.
-		{:else}
-			{pairName(best)} is the strongest pair, at about <b>{integer(best.score)}</b> points per match.
-		{/if}
-	</p>
+	<div class="fit">
+		<div class="summary">
+			<p class="lead">
+				{#if fit.alliances.length === 1}
+					Together, {pairName(best)} would score about <b>{integer(best.score)}</b> points per match.
+				{:else}
+					{pairName(best)} is the strongest pair, at about <b>{integer(best.score)}</b> points per match.
+				{/if}
+			</p>
 
-	<div class="wrap">
-		<Table>
-			<caption class="visually-hidden"
-				>Predicted score and ranking point chances for each pair</caption
-			>
-			<thead>
-				<tr>
-					<th class="l pin" scope="col">Alliance</th>
-					<th scope="col"><Term label="Pred." /></th>
-					<th scope="col"><Term label="Swarm" /></th>
-					<th scope="col"><Term label="Poll. 1" /></th>
-					<th scope="col"><Term label="Poll. 2" /></th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each fit.alliances as alliance (pairName(alliance))}
-					<tr>
-						<th class="l pin pair" scope="row">{pairName(alliance)}</th>
-						<td class="score">{integer(alliance.score)}</td>
-						<ProbCell p={alliance.chances.swarm} />
-						<ProbCell p={alliance.chances.pollinator1} />
-						<ProbCell p={alliance.chances.pollinator2} />
-					</tr>
-				{/each}
-			</tbody>
-		</Table>
-	</div>
-
-	<div class="wrap">
-		<Table>
-			<caption class="visually-hidden"
-				>Points by part for each pair, against an average pair</caption
-			>
-			<thead>
-				<tr>
-					<th class="l pin" scope="col">Part</th>
-					{#each fit.alliances as alliance (pairName(alliance))}
-						<th scope="col">{pairName(alliance)}</th>
-					{/each}
-					<th scope="col">Average pair</th>
-				</tr>
-			</thead>
-			<tbody>
-				<tr>
-					<th class="l pin part" scope="row">Total</th>
-					{#each fit.alliances as alliance (pairName(alliance))}
-						<td class="score">{fixed(alliance.score)}</td>
-					{/each}
-					<td class="dim">{fixed(averageScore)}</td>
-				</tr>
-				{#each ROWS as row (row.part)}
-					<tr class:nested={row.nested}>
-						<th class="l pin part" scope="row"><Term label={row.label} term={row.term} /></th>
+			<div class="wrap">
+				<Table>
+					<caption class="visually-hidden"
+						>Predicted score and ranking point chances for each pair</caption
+					>
+					<thead>
+						<tr>
+							<td class="pin"></td>
+							<td></td>
+							<td></td>
+							<th colspan="2" scope="colgroup" class="group">Pollinator</th>
+						</tr>
+						<tr>
+							<th class="l pin" scope="col">Alliance</th>
+							<th scope="col"><Term label="Score" term="Pred." /></th>
+							<th scope="col"><Term label="Swarm" /></th>
+							<th scope="col">
+								<span class="visually-hidden">Pollinator </span><Term label="1" term="Poll. 1" />
+							</th>
+							<th scope="col">
+								<span class="visually-hidden">Pollinator </span><Term label="2" term="Poll. 2" />
+							</th>
+						</tr>
+					</thead>
+					<tbody>
 						{#each fit.alliances as alliance (pairName(alliance))}
-							{@const lead = leader(alliance, row.part)}
-							<td>
-								<span class="value">{fixed(alliance.parts[row.part])}</span>
-								{#if lead}
-									<span class="sub">{lead}</span>
-								{/if}
-							</td>
+							<tr>
+								<th class="l pin pair" scope="row">{pairName(alliance)}</th>
+								{#each COLUMNS as column (column)}
+									{@const text = summary(alliance, column)}
+									{@const lead = text === leads.get(column)}
+									<td class="chance" class:lead
+										>{text}{#if lead}<span class="visually-hidden">, best</span>{/if}</td
+									>
+								{/each}
+							</tr>
 						{/each}
-						<td class="dim">{fixed(averagePair(row.part))}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</Table>
-	</div>
+					</tbody>
+				</Table>
+			</div>
 
-	{#if fit.notes.length > 0}
-		<ul class="notes">
-			{#each fit.notes as note (note)}
-				<li>{note}</li>
-			{/each}
-		</ul>
-	{/if}
+			{#if fit.notes.length > 0}
+				<ul class="notes">
+					{#each fit.notes as note (note)}
+						<li>{note}</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+
+		<div class="wrap">
+			<Table>
+				<caption class="visually-hidden"
+					>Points by part for each pair, against an average pair</caption
+				>
+				<thead>
+					<tr>
+						<th class="l pin" scope="col">Part</th>
+						{#each fit.alliances as alliance (pairName(alliance))}
+							<th scope="col" class={{ 'pair-col': true, narrow: crowded }}>
+								{#each alliance.teams as team, index (team)}
+									{#if index > 0}<span class="join">+</span>{/if}<span class="member">{team}</span>
+								{/each}
+							</th>
+						{/each}
+						<th scope="col" class:opt={crowded}>Average pair</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th class="l pin part" scope="row">Total</th>
+						{#each fit.alliances as alliance (pairName(alliance))}
+							<td class="score">{fixed(alliance.score)}</td>
+						{/each}
+						<td class={{ dim: true, opt: crowded }}>{fixed(averageScore)}</td>
+					</tr>
+					{#each ROWS as row (row.part)}
+						<tr class:nested={row.nested}>
+							<th class="l pin part" scope="row"><Term label={row.label} term={row.term} /></th>
+							{#each fit.alliances as alliance (pairName(alliance))}
+								{@const lead = leader(alliance, row.part)}
+								<td>
+									<span class="value">{fixed(alliance.parts[row.part])}</span>
+									{#if lead}
+										<span class="sub">{lead}</span>
+									{/if}
+								</td>
+							{/each}
+							<td class={{ dim: true, opt: crowded }}>{fixed(averagePair(row.part))}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</Table>
+		</div>
+	</div>
 {/if}
 
 {#if fit.missing.length > 0}
 	<p class="note">No season rating yet for {fit.missing.join(', ')}.</p>
 {/if}
-<Legend>
-	Chances are for a single match. When one team brings most of a part, its share shows under the
-	value.
-</Legend>
 
 <style>
+	.fit {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--space-stack) var(--space-columns);
+		align-items: start;
+	}
+
+	.summary {
+		display: grid;
+		gap: 12px;
+		min-width: 0;
+	}
+
 	.lead {
 		max-width: 68ch;
 		margin: 0;
@@ -156,10 +206,6 @@
 
 	.wrap {
 		min-width: 0;
-	}
-
-	.wrap + .wrap {
-		margin-top: 12px;
 	}
 
 	.pin {
@@ -195,8 +241,21 @@
 		font-weight: 600;
 	}
 
+	td.chance {
+		color: var(--text-2);
+	}
+
+	td.lead {
+		color: var(--text);
+		font-weight: 650;
+	}
+
 	td {
 		vertical-align: top;
+	}
+
+	.join {
+		padding-inline: 0.3em;
 	}
 
 	.value,
@@ -219,6 +278,12 @@
 		color: var(--text);
 	}
 
+	@media (max-width: 1040px) {
+		.fit {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
 	@media (max-width: 600px) {
 		.pin {
 			box-shadow: inset -1px 0 var(--line);
@@ -233,6 +298,27 @@
 
 		tr.nested th.part {
 			padding-left: 12px;
+		}
+
+		.narrow {
+			width: 22%;
+		}
+
+		.pair-col .member {
+			display: block;
+		}
+
+		.pair-col .join {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+
+		.sub {
+			white-space: normal;
 		}
 	}
 </style>

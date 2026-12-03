@@ -69,7 +69,7 @@
 		border: 0;
 		background: transparent;
 		color: var(--text-2);
-		font: 500 13px/1 var(--font);
+		font: var(--control-font);
 		text-decoration: none;
 		white-space: nowrap;
 		transition:
@@ -90,12 +90,13 @@
 
 	button:hover,
 	a:hover {
+		background: color-mix(in srgb, var(--surface) 60%, transparent);
 		color: var(--text);
 	}
 
 	button[aria-pressed='true'],
 	a[aria-current='page'] {
-		background: var(--surface);
+		background: var(--selected);
 		color: var(--text);
 	}
 

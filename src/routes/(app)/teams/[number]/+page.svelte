@@ -66,8 +66,11 @@
 		{#snippet actions()}
 			<div class="team-actions">
 				<FollowButton number={view.team.number} />
-				<Button variant="secondary" icon="compare" href="/compare?teams={view.team.number}"
-					>Compare</Button
+				<Button
+					variant="secondary"
+					icon="compare"
+					class="compare"
+					href="/compare?teams={view.team.number}">Compare</Button
 				>
 				<PitScreens number={view.team.number} />
 				<CalendarMenu
@@ -110,13 +113,6 @@
 	</section>
 {/if}
 
-{#if view.charts.length > 0}
-	<section class="panel" aria-labelledby="opr-title">
-		<h2 class="sec-title" id="opr-title">{view.chartTitle}</h2>
-		<OprCharts charts={view.charts} />
-	</section>
-{/if}
-
 {#if view.events.length > 0 || view.upcoming.length === 0}
 	<section class="panel" aria-labelledby="events-title">
 		<div class="head">
@@ -126,6 +122,20 @@
 			{/if}
 		</div>
 		<TeamEvents rows={view.events} team={view.team.number} />
+	</section>
+{/if}
+
+{#if view.matches.length > 0}
+	<section class="panel" aria-labelledby="matches-title">
+		<h2 class="sec-title" id="matches-title">Matches</h2>
+		<TeamMatches events={view.matches} team={view.team.number} />
+	</section>
+{/if}
+
+{#if view.charts.length > 0}
+	<section class="panel" aria-labelledby="opr-title">
+		<h2 class="sec-title" id="opr-title">{view.chartTitle}</h2>
+		<OprCharts charts={view.charts} />
 	</section>
 {/if}
 
@@ -154,13 +164,6 @@
 			<TeamAllies kind="opponents" rows={view.allies.opponents} total={view.allies.opponentCount} />
 		</section>
 	</div>
-{/if}
-
-{#if view.matches.length > 0}
-	<section class="panel" aria-labelledby="matches-title">
-		<h2 class="sec-title" id="matches-title">Matches</h2>
-		<TeamMatches events={view.matches} team={view.team.number} />
-	</section>
 {/if}
 
 {#if view.previous}
@@ -236,12 +239,15 @@
 
 	@media (max-width: 600px) {
 		.team-actions {
-			display: grid;
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 6px;
 		}
 
-		.team-actions > :global(*) {
-			min-width: 0;
+		.team-actions :global(:is(.btn, summary)) {
+			padding-inline: 10px;
+		}
+
+		.team-actions :global(:is(.compare, summary) > svg) {
+			display: none;
 		}
 	}
 

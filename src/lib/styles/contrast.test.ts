@@ -32,6 +32,12 @@ describe('light mode contrast', () => {
 		expect(contrast(light.ok, light.surface)).toBeGreaterThanOrEqual(4.5);
 	});
 
+	it('makes a selected control stand out and stay readable', () => {
+		expect(contrast(light.selected, light.bg)).toBeGreaterThan(contrast(light.surface, light.bg));
+		expect(contrast(light.text, light.selected)).toBeGreaterThanOrEqual(4.5);
+		expect(contrast(light['text-2'], light.selected)).toBeGreaterThanOrEqual(4.5);
+	});
+
 	it('keeps the disabled pit display button readable', () => {
 		const rule = pitLink.match(/#pit :global\(\.btn:disabled\) \{([^}]*)\}/)?.[1] ?? '';
 		const color = rule.match(/[^-]color: var\(--([\w-]+)\)/)?.[1] ?? '';

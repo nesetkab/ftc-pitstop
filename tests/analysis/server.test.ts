@@ -5,10 +5,11 @@ import { baseContext, buildSeason } from '#lib/analysis/season.ts';
 import { EVENT_RATING_STRIDE } from '#lib/analysis/types.ts';
 import { previousFrom, rateSeason } from '#lib/model/opr.ts';
 import previous2025 from '#lib/model/previous-2025.json';
+import { eventSummary } from '#lib/components/team/fixtures.ts';
 import { createAnalysis } from '#lib/server/analysis.ts';
 import { createCache } from '#lib/server/cache.ts';
 import { CACHE_CONTROL } from '#lib/server/http.ts';
-import type { SeasonMatch } from '#lib/types.ts';
+import type { SearchTeam, SeasonMatch } from '#lib/types.ts';
 import { bundleFor, fixtureLoaders, seasonMatchesOf } from './helpers.ts';
 import { ceiling } from '../timing.ts';
 
@@ -52,6 +53,40 @@ describe('season model', () => {
 	});
 });
 
+describe('season regions', () => {
+	const montana = earlier.map((m) => ({ ...m, eventCode: 'USMTXXQ', region: 'USMT' }));
+	const utah = seasonMatchesOf(gilbert, 'USUTXXQ', '2026-11-14')
+		.slice(0, 6)
+		.map((m) => ({ ...m, region: 'USUT' }));
+	const [visitor, local] = earlier[0].red.teams;
+	const regionsOf = (matches: SeasonMatch[], homes?: Map<number, string>) =>
+		new Map(
+			buildSeason(matches, { previous, now: NOW, homes }).ratings.teams.map((t) => [
+				t.team,
+				t.region
+			])
+		);
+
+	it('uses the home region for a team that only played away', () => {
+		const regions = regionsOf(montana, new Map([[visitor, 'USUT']]));
+		expect(regions.get(visitor)).toBe('USUT');
+		expect(regions.get(local)).toBe('USMT');
+	});
+
+	it('falls back to the region with the most matches when the home region is unknown', () => {
+		const regions = regionsOf([...montana, ...utah], new Map());
+		expect(regions.get(visitor)).toBe('USMT');
+		expect(regionsOf([...montana, ...utah]).get(visitor)).toBe('USMT');
+	});
+
+	it('prefers the home region over the region with the most matches', () => {
+		const regions = regionsOf([...montana, ...utah], new Map([[visitor, 'USUT']]));
+		expect(regions.get(visitor)).toBe('USUT');
+		const homes = new Map([[visitor, 'USCALA']]);
+		expect(regionsOf([...montana, ...utah], homes).get(visitor)).toBe('USCALA');
+	});
+});
+
 describe('createAnalysis', () => {
 	it('ranks the season and caches the ratings', async () => {
 		const data = setup();
@@ -65,6 +100,44 @@ describe('createAnalysis', () => {
 		);
 		await data.loadSeasonRatings();
 		expect(data.season).toHaveBeenCalledTimes(1);
+	});
+
+	it('takes home regions from the season team list', async () => {
+		const [visitor] = earlier[0].red.teams;
+		const home = { number: visitor, name: 'Visitor', city: null, state: null, country: null };
+		const value = <T>(body: T) => ({ body, lastModified: null, fetchedAt: NOW, stale: false });
+		const build = (teams: () => Promise<SearchTeam[]>) =>
+			createAnalysis({
+				loaders: {
+					loadEventBundle: fixtureLoaders().loadEventBundle,
+					loadSeasonMatches: async () => ({
+						matches: earlier,
+						fetchedAt: NOW,
+						stale: false,
+						missing: []
+					}),
+					loadSeasonTeams: async () => value(await teams()),
+					loadSeasonEvents: async () => ({
+						events: [eventSummary({ region: 'USAZ' }), eventSummary({ region: 'USUT' })],
+						fetchedAt: NOW,
+						stale: false
+					})
+				},
+				cache: createCache({ onError: () => {}, now: () => NOW }),
+				previous,
+				now: () => NOW,
+				background: vi.fn()
+			});
+		const regionOf = async (teams: () => Promise<SearchTeam[]>) =>
+			(await build(teams).loadSeasonRatings())!.teams.find((t) => t.team === visitor)!.region;
+		expect(await regionOf(async () => [{ ...home, region: 'USUT' }])).toBe('USUT');
+		expect(await regionOf(async () => [{ ...home, region: 'USTX' }])).toBe('USAZ');
+		expect(await regionOf(async () => [{ ...home, region: null }])).toBe('USAZ');
+		expect(
+			await regionOf(async () => {
+				throw new Error('down');
+			})
+		).toBe('USAZ');
 	});
 
 	it('analyzes an event with priors from earlier events only', async () => {

@@ -196,7 +196,7 @@ export function eventCalendar(bundle: EventBundle, origin: string, now: number):
 				summary: `${match.label} red ${red.join(', ')} vs blue ${blue.join(', ')}${score}`,
 				...zonedRange(at.start, matchEnd(at), event.timezone),
 				description: [
-					`${titleOf(match)} at ${event.name}.`,
+					`${titleOf(match, bundle.matches)} at ${event.name}.`,
 					timing(match, at, event.timezone),
 					`Red: ${joined(red.map((n) => teamName(names, n)))}.`,
 					`Blue: ${joined(blue.map((n) => teamName(names, n)))}.`,
@@ -252,7 +252,7 @@ function teamMatch(
 		: `${team} ${match.label} on ${side}${withText}`;
 	const url = `${origin}/events/${event.code}/matches/${match.key}`;
 	const description = [
-		`${titleOf(match)} at ${event.name}.`,
+		`${titleOf(match, bundle.matches)} at ${event.name}.`,
 		timing(match, at, event.timezone),
 		`Alliance: ${side}.`,
 		partners.length > 0 ? `Partner: ${joined(partners.map((n) => teamName(names, n)))}.` : null,

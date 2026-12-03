@@ -32,6 +32,17 @@
 	);
 
 	let current = $state<AboutSectionId>(ABOUT_SECTIONS[0].id);
+	let pastContents = $state(false);
+
+	$effect(() => {
+		const contents = document.getElementById('contents');
+		if (!contents || typeof IntersectionObserver === 'undefined') return;
+		const observer = new IntersectionObserver(([entry]) => {
+			pastContents = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+		});
+		observer.observe(contents);
+		return () => observer.disconnect();
+	});
 
 	$effect(() => {
 		if (typeof IntersectionObserver === 'undefined') return;
@@ -75,7 +86,7 @@
 <PageHeader title={ABOUT_TITLE} />
 
 <div class="about">
-	<nav class="toc" aria-label="On this page">
+	<nav class="toc" id="contents" aria-label="On this page">
 		<p class="toc-title">On this page</p>
 		<ol>
 			{#each ABOUT_SECTIONS as section (section.id)}
@@ -91,6 +102,10 @@
 	</nav>
 
 	<article>
+		<div class={['where', { shown: pastContents }]} aria-hidden="true">
+			<span class="current">{titles.get(current)}</span>
+			<a href="#contents" tabindex="-1">Contents</a>
+		</div>
 		<section id="opr" aria-labelledby="opr-title">
 			{@render heading('opr')}
 			<p>
@@ -384,6 +399,10 @@
 		font-size: 14px;
 	}
 
+	.where {
+		display: none;
+	}
+
 	.toc-title {
 		font-size: 13px;
 		font-weight: 500;
@@ -528,6 +547,38 @@
 			position: static;
 			padding-bottom: 24px;
 			border-bottom: 1px solid var(--line);
+			scroll-margin-top: 16px;
+		}
+
+		.where.shown {
+			position: fixed;
+			inset: 0 0 auto;
+			z-index: 5;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 16px;
+			padding: 10px var(--gutter);
+			border-bottom: 1px solid var(--line);
+			background: var(--bg);
+			font-size: 14px;
+			line-height: 1.4;
+		}
+
+		.current {
+			overflow: hidden;
+			font-weight: 600;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.where a {
+			flex: none;
+			color: var(--text-2);
+		}
+
+		section {
+			scroll-margin-top: 56px;
 		}
 
 		.toc ol {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bracketSizes } from './match.ts';
 import {
 	dateRange,
 	fixed,
@@ -226,9 +227,41 @@ describe('match labels', () => {
 			'Upper bracket round 1 match 1'
 		);
 		expect(matchTitle(parseMatchDescription('Final Bracket  Round 6 Match 10')!)).toBe(
-			'Finals match 10'
+			'Finals match 1'
+		);
+		expect(matchTitle(parseMatchDescription('Final Bracket Round 7 Match 15')!)).toBe(
+			'Finals match 2'
 		);
 		expect(matchTitle({ level: 'playoff', series: 3, game: 2 })).toBe('Playoff match 3, game 2');
+	});
+
+	it('names playoff rounds the way the bracket does', () => {
+		const title = (description: string) => matchTitle(parseMatchDescription(description)!);
+		expect(title('Lower Bracket Round 2 Match 5')).toBe('Lower bracket round 1 match 5');
+		expect(title('Upper Bracket Round 2 Match 7')).toBe('Upper bracket round 2 match 7');
+		expect(title('Lower Bracket Round 3 Match 9')).toBe('Lower bracket round 2 match 9');
+		expect(title('Upper Bracket Round 4 Match 11')).toBe('Upper final');
+		expect(title('Lower Bracket Round 4 Match 12')).toBe('Lower bracket round 3');
+		expect(title('Lower Bracket Round 5 Match 13')).toBe('Lower final');
+		expect(title('Upper Bracket Round 4 Match 7')).toBe('Upper final');
+		expect(title('Lower Bracket Round 5 Match 9')).toBe('Lower final');
+	});
+
+	it('uses the bracket size when a round name depends on it', () => {
+		const m4 = parseMatchDescription('Upper Bracket Round 2 Match 4')!;
+		const m5 = parseMatchDescription('Lower Bracket Round 3 Match 5')!;
+		expect(matchTitle(m4)).toBe('Upper bracket match 4');
+		const four = bracketSizes(['Lower Bracket Round 2 Match 3', 'Upper Bracket Round 2 Match 4']);
+		const six = bracketSizes(['Upper Bracket Round 2 Match 3', 'Lower Bracket Round 3 Match 6']);
+		expect(four).toEqual([4]);
+		expect(six).toEqual([6]);
+		expect(matchTitle(m4, four)).toBe('Upper final');
+		expect(matchTitle(m5, four)).toBe('Lower final');
+		expect(matchTitle(m4, six)).toBe('Upper bracket round 2 match 4');
+		expect(matchTitle(m5, six)).toBe('Lower bracket round 1 match 5');
+		expect(
+			matchTitle({ level: 'playoff', series: 5, game: 2, bracket: 'lower', round: 3 }, four)
+		).toBe('Lower final, game 2');
 	});
 });
 

@@ -2,6 +2,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { getEventView } from '#lib/components/event/context.ts';
+	import { teamParam } from '#lib/components/event/matches.ts';
 	import { isMultiDay } from '#lib/components/event/dates.ts';
 	import { scheduleText, teamsAction } from '#lib/components/event/empty.ts';
 	import ScheduleView from '#lib/components/event/ScheduleView.svelte';
@@ -14,12 +15,7 @@
 	const bundle = $derived(data.bundle);
 	const teams = $derived(teamsAction(bundle));
 
-	let team = $state<number | null>(null);
-
-	$effect(() => {
-		const value = Number(page.url.searchParams.get('team'));
-		team = Number.isInteger(value) && value > 0 ? value : null;
-	});
+	const team = $derived(teamParam(page.url));
 
 	function choose(next: number | null) {
 		const url = new URL(page.url.href);

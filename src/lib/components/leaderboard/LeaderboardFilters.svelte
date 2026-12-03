@@ -26,6 +26,7 @@
 
 	let { filters, regions, countries, states, types = [], weeks = [] }: Props = $props();
 
+	const id = $props.id();
 	let customOpen = $state(false);
 	const chosen = $derived(datesChoice(filters, weeks));
 	const custom = $derived(customOpen || chosen === 'custom');
@@ -48,6 +49,14 @@
 		)
 	);
 	const active = $derived(hasFilters(filters));
+	const tucked = $derived(
+		[filters.country, filters.state, filters.type, filters.min > 1].filter(Boolean).length
+	);
+	let more = $state(untrack(() => tucked > 0));
+
+	$effect.pre(() => {
+		if (tucked > 0) untrack(() => (more = true));
+	});
 
 	$effect.pre(() => {
 		if (!active) untrack(() => (customOpen = false));
@@ -125,34 +134,7 @@
 				{/each}
 			</select>
 		</label>
-		<label>
-			<span>Country</span>
-			<select name="country" value={filters.country}>
-				<option value="">All countries</option>
-				{#each countries as option (option.value)}
-					<option value={option.value}>{option.label}</option>
-				{/each}
-			</select>
-		</label>
-		<label>
-			<span>State or province</span>
-			<select name="state" value={filters.state} disabled={!filters.country}>
-				<option value="">All</option>
-				{#each states as option (option.value)}
-					<option value={option.value}>{option.label}</option>
-				{/each}
-			</select>
-		</label>
 		{#if types.length > 0}
-			<label>
-				<span>Event type</span>
-				<select name="type" value={filters.type}>
-					<option value="">All events</option>
-					{#each types as option (option.value)}
-						<option value={option.value}>{option.label}</option>
-					{/each}
-				</select>
-			</label>
 			<label>
 				<span>Dates</span>
 				<select data-dates value={custom ? 'custom' : chosen}>
@@ -196,15 +178,59 @@
 				{#if filters.to}<input type="hidden" name="to" value={filters.to} />{/if}
 			{/if}
 		{/if}
-		<label>
-			<span>Minimum matches</span>
-			<select name="min" value={filters.min > 1 ? String(filters.min) : ''}>
-				<option value="">Any</option>
-				{#each minimums as count (count)}
-					<option value={String(count)}>{count}</option>
-				{/each}
-			</select>
-		</label>
+		<button
+			type="button"
+			class="more-toggle"
+			aria-expanded={more}
+			aria-controls="{id}-more"
+			onclick={() => (more = !more)}
+		>
+			More filters
+			{#if tucked > 0 && !more}<span class="count">{tucked}</span>{/if}
+			<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+				<path d="M3 4.5 6 7.5 9 4.5" />
+			</svg>
+		</button>
+		<div class={['more', { open: more }]} id="{id}-more">
+			<label>
+				<span>Country</span>
+				<select name="country" value={filters.country}>
+					<option value="">All countries</option>
+					{#each countries as option (option.value)}
+						<option value={option.value}>{option.label}</option>
+					{/each}
+				</select>
+			</label>
+			<label>
+				<span>State or province</span>
+				<select name="state" value={filters.state} disabled={!filters.country}>
+					<option value="">All</option>
+					{#each states as option (option.value)}
+						<option value={option.value}>{option.label}</option>
+					{/each}
+				</select>
+			</label>
+			{#if types.length > 0}
+				<label>
+					<span>Event type</span>
+					<select name="type" value={filters.type}>
+						<option value="">All events</option>
+						{#each types as option (option.value)}
+							<option value={option.value}>{option.label}</option>
+						{/each}
+					</select>
+				</label>
+			{/if}
+			<label>
+				<span>Minimum matches</span>
+				<select name="min" value={filters.min > 1 ? String(filters.min) : ''}>
+					<option value="">Any</option>
+					{#each minimums as count (count)}
+						<option value={String(count)}>{count}</option>
+					{/each}
+				</select>
+			</label>
+		</div>
 		<label class="sort">
 			<span>Sort by</span>
 			<select name="sort" value={filters.sort}>
@@ -242,6 +268,75 @@
 
 	.find {
 		flex: 1 0 160px;
+		max-width: 360px;
+	}
+
+	.more-toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: var(--control-h);
+		padding: 0 12px;
+		border: 1px solid var(--line-2);
+		border-radius: var(--radius-control);
+		background: var(--bg);
+		color: var(--text);
+		font: 500 14px/1 var(--font);
+		white-space: nowrap;
+	}
+
+	.more-toggle:hover {
+		border-color: var(--text-3);
+	}
+
+	.more-toggle[aria-expanded='true'] {
+		background: var(--surface);
+	}
+
+	.more-toggle svg {
+		fill: none;
+		stroke: var(--text-3);
+		stroke-width: 1.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 160ms ease-out;
+	}
+
+	.more-toggle[aria-expanded='true'] svg {
+		transform: rotate(180deg);
+	}
+
+	.count {
+		min-width: 18px;
+		padding: 2px 5px;
+		border-radius: 999px;
+		background: var(--text);
+		color: var(--bg);
+		font-size: 11.5px;
+		font-variant-numeric: tabular-nums;
+		text-align: center;
+	}
+
+	.more {
+		display: none;
+		flex: 1 1 100%;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: 12px;
+	}
+
+	.more.open {
+		display: flex;
+	}
+
+	@media (scripting: none) {
+		.more-toggle {
+			display: none;
+		}
+
+		.more {
+			display: contents;
+		}
 	}
 
 	input {
@@ -272,6 +367,15 @@
 		.sort {
 			display: grid;
 		}
+
+		.more-toggle {
+			display: none;
+		}
+
+		.more,
+		.more.open {
+			display: contents;
+		}
 	}
 
 	@media (max-width: 600px) {
@@ -281,6 +385,7 @@
 
 		.find {
 			flex-basis: 100%;
+			max-width: none;
 		}
 
 		select,

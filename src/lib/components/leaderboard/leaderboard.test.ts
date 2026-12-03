@@ -197,6 +197,12 @@ describe('matchesQuery', () => {
 		expect(matchesQuery(row(9, 1, { name: 'Robótica São-Paulo' }), 'paulo')).toBe(true);
 		expect(matchesQuery(row(9, 1, { name: null, city: null, state: null }), 'x')).toBe(false);
 	});
+
+	it('finds teams by their cleaned city', () => {
+		const minhang = row(9, 1, { city: '闵行', state: 'SH', country: 'China' });
+		expect(matchesQuery(minhang, 'shanghai')).toBe(true);
+		expect(matchesQuery(minhang, '闵行')).toBe(true);
+	});
 });
 
 describe('teamPage', () => {
@@ -252,7 +258,14 @@ describe('buildRatingRows', () => {
 
 	it('adds names and places from the team directory', () => {
 		const built = buildRatingRows(ratings, [
-			{ number: 26670, name: 'SCA Iron Eagles', city: 'Phoenix', state: 'AZ', country: 'USA' }
+			{
+				number: 26670,
+				name: 'SCA Iron Eagles',
+				city: 'Phoenix',
+				state: 'AZ',
+				country: 'USA',
+				region: 'USAZ'
+			}
 		]);
 		expect(built).toHaveLength(2);
 		expect(built[0]).toMatchObject({

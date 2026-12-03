@@ -1,6 +1,11 @@
 import type { EventAnalysis, MatchForecast, MatchTiming, TeamRating } from '#lib/analysis/types.ts';
 import { frontierIndex, nextMatchIndex, opposite, sideOf } from '#lib/components/event/matches.ts';
-import { matchTitle, parseMatchDescription } from '#lib/format/match.ts';
+import {
+	bracketSizes,
+	matchTitle,
+	parseMatchDescription,
+	type BracketSize
+} from '#lib/format/match.ts';
 import { hasPlayoffs } from '#lib/game/event-types.ts';
 import { bracketDecided, WINNER_AWARD_ID } from '#lib/game/phase.ts';
 import { fillPlayoffs } from './bracket.ts';
@@ -152,9 +157,12 @@ export interface PitView {
 	advancesTo: string | null;
 }
 
-export function titleOf(match: Pick<Match, 'description' | 'label'>): string {
+export function titleOf(
+	match: Pick<Match, 'description' | 'label'>,
+	sizes?: readonly BracketSize[]
+): string {
 	const parsed = parseMatchDescription(match.description);
-	return parsed ? matchTitle(parsed) : match.label;
+	return parsed ? matchTitle(parsed, sizes) : match.label;
 }
 
 export function isUnplayed(match: Match): boolean {
@@ -179,7 +187,8 @@ function pitMatch(
 	match: Match,
 	team: number,
 	analysis: EventAnalysis | null,
-	queue: QueueStatusSnapshot | null
+	queue: QueueStatusSnapshot | null,
+	sizes: readonly BracketSize[]
 ): PitMatch | null {
 	const alliance = sideOf(match, team);
 	if (!alliance) return null;
@@ -197,7 +206,7 @@ function pitMatch(
 		key: match.key,
 		label: match.label,
 		level: match.level,
-		title: titleOf(match),
+		title: titleOf(match, sizes),
 		alliance,
 		partners: match[alliance].filter((slot) => slot.team !== team).map((slot) => slot.team),
 		opponents: match[other].map((slot) => slot.team),
@@ -349,14 +358,14 @@ function availableTeams(
 	return rows;
 }
 
-function bracketPosition(match: Pick<Match, 'description' | 'label'>): string {
+function bracketPosition(
+	match: Pick<Match, 'description' | 'label'>,
+	sizes: readonly BracketSize[]
+): string {
 	const parsed = parseMatchDescription(match.description);
 	if (parsed?.level === 'playoff' && parsed.bracket === 'final') return 'Finals';
-	if (parsed?.level === 'playoff' && parsed.bracket && parsed.round) {
-		return `${parsed.bracket === 'upper' ? 'Upper' : 'Lower'} bracket round ${parsed.round}`;
-	}
 	if (/^finals?\b/i.test(match.description.trim())) return 'Finals';
-	return titleOf(match);
+	return titleOf(match, sizes).replace(/ match \d+.*$/, '');
 }
 
 function playoffView(
@@ -394,7 +403,11 @@ function playoffView(
 	let position: string | null = null;
 	if (state === 'won') position = 'Won the event';
 	else if (state === 'eliminated') position = lastMatch ? `Out after ${lastMatch.label}` : 'Out';
-	else if (nextMatch) position = bracketPosition(nextMatch);
+	else if (nextMatch)
+		position = bracketPosition(
+			nextMatch,
+			bracketSizes(bundle.matches.map((match) => match.description))
+		);
 	const seed = membership?.alliance.seed;
 	return {
 		alliance: membership?.alliance ?? null,
@@ -450,8 +463,9 @@ export function pitView(input: PitInput): PitView {
 	const ranks = new Map(bundle.rankings.map((row) => [row.team, row]));
 	const quals = bundle.matches.filter((match) => match.level === 'qual');
 	const postedQuals = quals.filter((match) => match.result !== null);
+	const sizes = bracketSizes(bundle.matches.map((match) => match.description));
 	const ours = bundle.matches
-		.map((match) => pitMatch(match, team, analysis, queue))
+		.map((match) => pitMatch(match, team, analysis, queue, sizes))
 		.filter((match): match is PitMatch => match !== null);
 	const active = frontierIndex(bundle.matches);
 	const nextIndex = nextMatchIndex(bundle.matches, team);

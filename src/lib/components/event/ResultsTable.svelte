@@ -5,7 +5,7 @@
 	import type { AllianceColor, AllianceScore, Match } from '#lib/types.ts';
 	import Table from '#lib/ui/Table.svelte';
 	import TeamChip from '#lib/ui/TeamChip.svelte';
-	import { matchHref } from './matches.ts';
+	import { lost, matchHref } from './matches.ts';
 
 	type Order = 'asc' | 'desc';
 
@@ -14,9 +14,10 @@
 		matches: Match[];
 		followed?: ReadonlySet<number>;
 		order?: Order;
+		onpick?: (team: number) => void;
 	}
 
-	let { code, matches, followed = new Set(), order = $bindable('asc') }: Props = $props();
+	let { code, matches, followed = new Set(), order = $bindable('asc'), onpick }: Props = $props();
 
 	const played = $derived(matches.filter((match) => match.result !== null));
 	const rows = $derived(order === 'asc' ? played : [...played].reverse());
@@ -73,7 +74,13 @@
 						<span class={['side-name', color]}>{color === 'red' ? 'Red' : 'Blue'}</span>
 						<span class="chips">
 							{#each match[color] as entry (entry.team)}
-								<TeamChip number={entry.team} alliance={color} me={followed.has(entry.team)} />
+								<TeamChip
+									number={entry.team}
+									alliance={color}
+									me={followed.has(entry.team)}
+									lost={lost(match, color)}
+									onclick={onpick ? () => onpick(entry.team) : undefined}
+								/>
 							{/each}
 						</span>
 					</td>
@@ -83,7 +90,7 @@
 						>
 					{/each}
 					<td class="opt">{split.fouls}</td>
-					<td class={['total', { won: match.result?.winner === color }]}>
+					<td class={['total', color, { won: match.result?.winner === color }]}>
 						{score.total}{#if match.result?.winner === color}<span class="visually-hidden"
 								>, won</span
 							>{/if}
@@ -164,7 +171,14 @@
 	}
 
 	.total.won {
-		color: var(--text);
 		font-weight: 600;
+	}
+
+	.total.won.red {
+		color: var(--red);
+	}
+
+	.total.won.blue {
+		color: var(--blue);
 	}
 </style>

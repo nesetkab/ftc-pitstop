@@ -9,12 +9,14 @@
 
 	const leftWon = $derived(winner === 'left' || winner === 'red');
 	const rightWon = $derived(winner === 'right' || winner === 'blue');
+	const leftColor = $derived(winner === 'red' ? 'red' : null);
+	const rightColor = $derived(winner === 'blue' ? 'blue' : null);
 </script>
 
 <span class="score"
-	><span class={['side', 'left', { won: leftWon }]}>{left}</span><span class="dash">–</span><span
-		class={['side', 'right', { won: rightWon }]}>{right}</span
-	></span
+	><span class={['side', 'left', leftColor, { won: leftWon }]}>{left}</span><span class="dash"
+		>–</span
+	><span class={['side', 'right', rightColor, { won: rightWon }]}>{right}</span></span
 >
 
 <style>
@@ -46,5 +48,13 @@
 	.won {
 		color: var(--text);
 		font-weight: 600;
+	}
+
+	.won.red {
+		color: var(--red);
+	}
+
+	.won.blue {
+		color: var(--blue);
 	}
 </style>

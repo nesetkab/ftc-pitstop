@@ -19,6 +19,34 @@ describe('playoffSummary', () => {
 		expect(playoffSummary(bundle, 25620)).toBe('First pick of alliance 2, won the final 178–81');
 	});
 
+	it('names the winner when the final needs a second match', () => {
+		const final = bundle.matches.find((match) => match.level === 'playoff' && match.series === 10)!;
+		const result = final.result!;
+		const reset = {
+			...bundle,
+			matches: [
+				...bundle.matches.filter((match) => match !== final),
+				{
+					...final,
+					result: {
+						red: result.blue,
+						blue: result.red,
+						winner: result.winner === 'red' ? ('blue' as const) : ('red' as const)
+					}
+				},
+				{
+					...final,
+					key: 'p11',
+					series: 11,
+					label: 'M11',
+					description: 'Final Bracket Round 7 Match 11'
+				}
+			]
+		};
+		expect(playoffSummary(reset, 18420)).toBe('Captain of alliance 2, won the final 178–81');
+		expect(playoffSummary(reset, 26670)).toBe('Captain of alliance 1, lost the final 81–178');
+	});
+
 	it('reports where an eliminated alliance went out', () => {
 		expect(playoffSummary(bundle, 14624)).toBe(
 			'Captain of alliance 5, eliminated in lower bracket round 3'

@@ -20,7 +20,6 @@
 	import PredictionCard from '#lib/ui/PredictionCard.svelte';
 	import Seo from '#lib/ui/Seo.svelte';
 	import type { PageProps } from './$types';
-	import Legend from '#lib/ui/Legend.svelte';
 
 	let { data }: PageProps = $props();
 
@@ -126,15 +125,9 @@
 
 	{#if fresh.length > 0}
 		<p class="note">
-			No matches yet this season for {fresh.map((team) => team.number).join(', ')}, so
-			{fresh.length === 1 ? 'its numbers start' : 'their numbers start'} from last season or a typical
-			new team.
+			No matches yet this season for {fresh.map((team) => team.number).join(', ')}.
 		</p>
 	{/if}
-	<Legend>
-		When one team brings most of its alliance's points in a part, its share shows under the value.
-		Tips are counts, not points. Chances are for a single qualification match.
-	</Legend>
 {:else if full && !data.ready}
 	<EmptyState title="Season ratings are still loading. Try again in a minute." />
 {:else if suggestion}

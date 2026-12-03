@@ -137,5 +137,8 @@ describe('where the match is decided', () => {
 			lead: 'Too close to call.',
 			rest: 'Red wins 45% of the time and Blue wins 53%. The chance of a tie is 2%.'
 		});
+		expect(headline({ forecast: forecast(0.835, 0.158) }).rest).toBe(
+			'It wins 83% of the time and Blue wins 16%. The chance of a tie is 1%.'
+		);
 	});
 });

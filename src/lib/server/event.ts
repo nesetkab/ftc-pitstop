@@ -23,6 +23,7 @@ import {
 	mapAlliances,
 	mapAwards,
 	mapEvent,
+	mapHomeRegions,
 	mapMatches,
 	mapRankings,
 	mapTeams,
@@ -78,6 +79,7 @@ const FALLBACK_MIN_MS = 1_500;
 const TEAM_WAIT_MS = 3_000;
 const SEASON_WEEKS_AT_ONCE = 3;
 const AWARDS_WAIT_MS = 2 * HOUR;
+export const SEASON_TEAMS_KEY = `ftc:${SEASON}:teams:all:v2`;
 const EVENT_LIST_POLICY: CachePolicy = { ttl: 3600, maxStale: 7 * DAY_SECONDS };
 const ARCHIVE_AFTER_MS = 7 * 24 * HOUR;
 export const ARCHIVE_POLICY: CachePolicy = { ttl: 7 * DAY_SECONDS, maxStale: 7 * DAY_SECONDS };
@@ -704,19 +706,21 @@ export function createLoaders(deps: LoaderDeps) {
 
 	async function loadSeasonTeams(): Promise<CachedValue<SearchTeam[]>> {
 		return cache.get(
-			`ftc:${SEASON}:teams:all`,
+			SEASON_TEAMS_KEY,
 			{ ttl: DAY_SECONDS, maxStale: 7 * DAY_SECONDS },
 			async () => {
 				const pages = await ftcAllPages(ftc, (page) => ftcPaths.seasonTeams(page), 4, {
 					timeoutMs: LIST_TIMEOUT_MS
 				});
+				const homes = mapHomeRegions(pages);
 				const teams = mapTeams(pages)
 					.map((team) => ({
 						number: team.number,
 						name: team.name,
 						city: team.city,
 						state: team.state,
-						country: team.country
+						country: team.country,
+						region: homes.get(team.number) ?? null
 					}))
 					.filter(isRealTeam);
 				if (teams.length === 0) throw unavailable('Team list is empty');
@@ -867,6 +871,7 @@ export function createLoaders(deps: LoaderDeps) {
 		loadEventsToday,
 		loadTeamSeason,
 		loadBannerHistory,
+		loadSeasonTeams,
 		searchIndex,
 		loadQueueStatus,
 		loadPriorQuickStats,
@@ -890,6 +895,7 @@ export const {
 	loadEventsToday,
 	loadTeamSeason,
 	loadBannerHistory,
+	loadSeasonTeams,
 	searchIndex,
 	loadQueueStatus,
 	loadPriorQuickStats,

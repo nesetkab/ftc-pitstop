@@ -137,8 +137,8 @@
 {/snippet}
 
 <div class="page">
-	<div class="head">
-		<h2 class="visually-hidden">Alliance selection</h2>
+	<h2 class="visually-hidden">Alliance selection</h2>
+	{#if bundle.phase !== 'done' || refreshFailed}
 		<p class="status">
 			<StaleNotice
 				updated={bundle.fetchedAt}
@@ -146,7 +146,7 @@
 				staleAfter={ongoing ? undefined : Infinity}
 			/>{#if refreshFailed}. The page couldn't refresh just now.{/if}
 		</p>
-	</div>
+	{/if}
 
 	{#if !selection.started}
 		<EmptyState title="Alliances show here once qualification matches are done." action={teams} />
@@ -166,7 +166,7 @@
 			{#if selection.started}
 				<div class="panel">
 					<h3 class="sec-title">Alliances</h3>
-					<AllianceTable {selection} {me} />
+					<AllianceTable {selection} {me} ranks={stats} />
 				</div>
 				{#if selection.alliances.length >= 2}
 					<div class="panel">
@@ -203,9 +203,10 @@
 			{:else if ready}
 				<div class="panel">
 					<h3 class="sec-title">Our pick list</h3>
-					<EmptyState title="Make a shared pick list with your team.">
-						<a href="/w">Start a team workspace</a> to see your list here next to the live picks.
-					</EmptyState>
+					<EmptyState
+						title="Your team's shared pick list shows here."
+						action={{ href: '/w', label: 'Start a team workspace' }}
+					/>
 				</div>
 			{/if}
 		</div>
@@ -213,7 +214,13 @@
 		{#if selection.started}
 			<div class="panel main">
 				<h3 class="sec-title">{selection.complete ? 'Teams' : 'Available teams'}</h3>
-				<AvailableTeams {table} {me} {marks} eventCode={bundle.event.code} />
+				<AvailableTeams
+					{table}
+					{me}
+					{marks}
+					complete={selection.complete}
+					eventCode={bundle.event.code}
+				/>
 				{#if note}
 					<p class="note">{note}</p>
 				{/if}
@@ -227,11 +234,6 @@
 		display: grid;
 		gap: var(--space-stack);
 		min-width: 0;
-	}
-
-	.head {
-		display: grid;
-		gap: 6px;
 	}
 
 	.status {

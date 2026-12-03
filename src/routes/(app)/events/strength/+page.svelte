@@ -14,6 +14,7 @@
 		type StrengthBy,
 		type StrengthWhen
 	} from '#lib/components/event/strength.ts';
+	import StrengthMeter from '#lib/ui/StrengthMeter.svelte';
 	import { fixed, integer } from '#lib/format/number.ts';
 	import { shortRange } from '#lib/format/time.ts';
 	import { SEASON_NAME, siteTitle } from '#lib/seo.ts';
@@ -27,7 +28,7 @@
 	import Term from '#lib/ui/Term.svelte';
 	import type { PageProps } from './$types';
 
-	const PAGE_SIZE = 100;
+	const PAGE_SIZE = 50;
 	const WHEN: { value: StrengthWhen; label: string }[] = [
 		{ value: 'all', label: 'All' },
 		{ value: 'upcoming', label: 'Upcoming' },
@@ -72,7 +73,12 @@
 				: `Ranked by ${BY.find((option) => option.value === by)?.label.toLowerCase()}`
 		].filter(Boolean)
 	);
-	const meta = $derived(`Events ranked by the average season aOPR of their ${TOP} best teams.`);
+	const strongest = $derived(
+		Math.max(
+			0,
+			...rows.map((row) => (by === 'top' ? row.top : by === 'deep' ? row.deep : row.all) ?? 0)
+		)
+	);
 
 	$effect(() => {
 		now = Date.now();
@@ -123,6 +129,16 @@
 	}
 </script>
 
+{#snippet cell(value: number | null, ranked: boolean)}
+	{#if ranked}
+		<StrengthMeter {value} max={strongest} strong />
+	{:else if value == null}
+		<span class="faint">–</span>
+	{:else}
+		{fixed(value)}
+	{/if}
+{/snippet}
+
 <Seo
 	title={siteTitle(`Strongest FTC events, ${SEASON_NAME} season`)}
 	description="Every FTC event in the {SEASON_NAME} season ranked by strength: the average season aOPR of its {TOP} best teams. Filter by region, event type and date."
@@ -131,7 +147,7 @@
 
 <EventSections />
 
-<PageHeader title="Event strength" {meta}>
+<PageHeader title="Event strength">
 	{#snippet status()}
 		{#if data.updated}
 			<StaleNotice updated={data.updated} staleAfter={86400} prefix="Ratings updated" />.
@@ -226,9 +242,13 @@
 							<td class="l type muted"><Brand text={typeLabel(row.type)} /></td>
 							<td class="l opt">{shortRange(row.start, row.end)}</td>
 							<td class="opt muted">{row.rated} of {row.teams ?? row.rated}</td>
-							<td class={{ on: by === 'top' }}>{fixed(row.top)}</td>
-							<td class={{ on: by === 'deep', opt: by !== 'deep' }}>{fixed(row.deep)}</td>
-							<td class={{ on: by === 'all', opt: by !== 'all' }}>{fixed(row.all)}</td>
+							<td class={{ on: by === 'top' }}>{@render cell(row.top, by === 'top')}</td>
+							<td class={{ on: by === 'deep', opt: by !== 'deep' }}>
+								{@render cell(row.deep, by === 'deep')}
+							</td>
+							<td class={{ on: by === 'all', opt: by !== 'all' }}>
+								{@render cell(row.all, by === 'all')}
+							</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -302,10 +322,6 @@
 
 	th.on {
 		color: var(--text);
-	}
-
-	td.on {
-		font-weight: 600;
 	}
 
 	.link {

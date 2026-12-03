@@ -14,13 +14,17 @@
 	let { teams, lines, height = 240 }: Props = $props();
 
 	const margin = { top: 16, right: 48, bottom: 28, left: 34 };
+	const FALLBACK = 320;
 	const LABEL_GAP = 13;
 	const TICK_GAP = 52;
 
 	let measured = $state(0);
 	let active = $state<{ line: number; point: number } | null>(null);
 
-	const width = $derived(measured > 0 ? measured : 600);
+	const plotWidth = $derived(
+		Math.max(1, (measured > 0 ? measured : FALLBACK) - margin.left - margin.right)
+	);
+	const plotHeight = $derived(Math.max(1, height - margin.top - margin.bottom));
 	const series = $derived(
 		lines
 			.map((line, index) => ({
@@ -34,16 +38,8 @@
 	const ticks = $derived(
 		niceTicks(0, Math.max(...series.flatMap((line) => line.points.map((p) => p.opr))), 4)
 	);
-	const plot = $derived({
-		left: margin.left,
-		right: Math.max(margin.left + 1, width - margin.right),
-		top: margin.top,
-		bottom: height - margin.bottom
-	});
-	const x = $derived(
-		linearScale([Math.min(...times), Math.max(...times)], [plot.left, plot.right])
-	);
-	const y = $derived(linearScale([ticks[0], ticks[ticks.length - 1]], [plot.bottom, plot.top]));
+	const x = $derived(linearScale([Math.min(...times), Math.max(...times)], [0, 1]));
+	const y = $derived(linearScale([ticks[0], ticks[ticks.length - 1]], [1, 0]));
 	const drawn = $derived(
 		series.map((line) => {
 			const coords = line.points.map((point) => ({
@@ -51,28 +47,24 @@
 				x: x(Date.parse(point.start)),
 				y: y(point.opr)
 			}));
-			return {
-				...line,
-				coords,
-				path: coords
-					.map((p, index) => `${index === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-					.join(' ')
-			};
+			return { ...line, coords, segments: coords.slice(1).map((to, at) => [coords[at], to]) };
 		})
 	);
 	const ends = $derived.by(() => {
 		const marks = drawn.flatMap((line) =>
 			line.coords.flatMap((point, index) => {
 				const next = line.coords[index + 1];
-				if (!next) return [{ number: line.number, x: point.x, y: point.y }];
+				const from = { x: point.x * plotWidth, y: point.y * plotHeight };
+				if (!next) return [{ number: line.number, ...from }];
+				const to = { x: next.x * plotWidth, y: next.y * plotHeight };
 				return Array.from({ length: 8 }, (_, step) => ({
 					number: line.number,
-					x: point.x + ((next.x - point.x) * step) / 8,
-					y: point.y + ((next.y - point.y) * step) / 8
+					x: from.x + ((to.x - from.x) * step) / 8,
+					y: from.y + ((to.y - from.y) * step) / 8
 				}));
 			})
 		);
-		const placed: { number: number; x: number; y: number }[] = [];
+		const placed: { number: number; share: number; x: number; y: number }[] = [];
 		const clear = (number: number, x: number, y: number) =>
 			marks.every(
 				(mark) =>
@@ -87,11 +79,11 @@
 			.map((line) => ({ number: line.number, last: line.coords[line.coords.length - 1] }))
 			.sort((a, b) => a.last.y - b.last.y);
 		for (const { number, last } of order) {
-			const x = last.x + 8;
-			const base = last.y + 4;
+			const x = last.x * plotWidth + 8;
+			const base = last.y * plotHeight + 4;
 			const offsets = [0, 1, -1, 2, -2, 3, -3].map((step) => base + step * LABEL_GAP);
 			const y = offsets.find((at) => clear(number, x, at)) ?? base;
-			placed.push({ number, x, y: Math.min(plot.bottom + 4, Math.max(plot.top + 4, y)) });
+			placed.push({ number, share: last.x, x, y: Math.min(plotHeight + 4, Math.max(4, y)) });
 		}
 		return placed;
 	});
@@ -102,7 +94,8 @@
 		const kept: { start: string; x: number }[] = [];
 		for (const start of starts) {
 			const at = x(Date.parse(start));
-			if (kept.every((tick) => Math.abs(tick.x - at) >= TICK_GAP)) kept.push({ start, x: at });
+			if (kept.every((tick) => Math.abs(tick.x - at) * plotWidth >= TICK_GAP))
+				kept.push({ start, x: at });
 		}
 		return kept;
 	});
@@ -113,6 +106,10 @@
 		return point ? { line, point } : null;
 	});
 
+	function pct(share: number) {
+		return `${Number((share * 100).toFixed(3))}%`;
+	}
+
 	function nameOf(number: number) {
 		return teams.find((team) => team.number === number)?.name ?? '';
 	}
@@ -122,20 +119,21 @@
 	}
 
 	function alignTip(at: number) {
-		if (at < 80) return 'start';
-		if (at > width - 80) return 'end';
+		const offset = at * plotWidth;
+		if (offset < 46) return 'start';
+		if (offset > plotWidth - 32) return 'end';
 		return 'center';
 	}
 
 	function track(event: PointerEvent) {
 		const box = (event.currentTarget as Element).getBoundingClientRect();
-		if (box.width === 0) return;
-		const px = ((event.clientX - box.left) / box.width) * width;
-		const py = ((event.clientY - box.top) / box.height) * height;
+		if (box.width === 0 || box.height === 0) return;
+		const px = event.clientX - box.left;
+		const py = event.clientY - box.top;
 		let best = { line: -1, point: -1, distance: Number.POSITIVE_INFINITY };
 		for (const [lineIndex, line] of drawn.entries()) {
 			for (const [pointIndex, point] of line.coords.entries()) {
-				const distance = Math.hypot(point.x - px, (point.y - py) * 0.6);
+				const distance = Math.hypot(point.x * box.width - px, (point.y * box.height - py) * 0.6);
 				if (distance < best.distance) best = { line: lineIndex, point: pointIndex, distance };
 			}
 		}
@@ -154,67 +152,80 @@
 		{/each}
 	</ul>
 
-	<div class="chart" bind:clientWidth={measured} {@attach reveal}>
-		<svg
-			viewBox="0 0 {width} {height}"
-			width="100%"
-			{height}
+	<div class="chart" style:height="{height}px" bind:clientWidth={measured} {@attach reveal}>
+		<div
+			class="plot"
+			style:inset="{margin.top}px {margin.right}px {margin.bottom}px {margin.left}px"
 			aria-hidden="true"
-			onpointermove={track}
-			onpointerleave={() => (active = null)}
 		>
+			<svg
+				class="base"
+				aria-hidden="true"
+				onpointermove={track}
+				onpointerleave={() => (active = null)}
+			>
+				{#each ticks as tick (tick)}
+					<line class="grid" x1="0" x2="100%" y1={pct(y(tick))} y2={pct(y(tick))} />
+				{/each}
+				{#if hovered}
+					<line
+						class="cross"
+						x1={pct(hovered.point.x)}
+						x2={pct(hovered.point.x)}
+						y1="0"
+						y2="100%"
+					/>
+				{/if}
+			</svg>
+			<svg class="trace">
+				{#each drawn as line (line.number)}
+					<g class="s{line.slot}" class:dim={hovered !== null && hovered.line !== line}>
+						{#each line.segments as [from, to], index (index)}
+							<line class="line" x1={pct(from.x)} y1={pct(from.y)} x2={pct(to.x)} y2={pct(to.y)} />
+						{/each}
+					</g>
+				{/each}
+			</svg>
+			<svg>
+				{#each drawn as line, lineIndex (line.number)}
+					<g class="s{line.slot}" class:dim={hovered !== null && hovered.line !== line}>
+						{#each line.coords as point, pointIndex (point.code)}
+							<circle
+								class={[
+									'point',
+									{ active: active?.line === lineIndex && active.point === pointIndex }
+								]}
+								cx={pct(point.x)}
+								cy={pct(point.y)}
+								r="4"
+							/>
+						{/each}
+					</g>
+				{/each}
+			</svg>
+
 			{#each ticks as tick (tick)}
-				<line class="grid" x1={plot.left} x2={plot.right} y1={y(tick)} y2={y(tick)} />
-				<text class="tick" x={plot.left - 8} y={y(tick) + 4} text-anchor="end"
-					>{tickLabel(tick)}</text
-				>
+				<span class="tick" style:top={pct(y(tick))}>{tickLabel(tick)}</span>
 			{/each}
 			{#each dates as tick (tick.start)}
-				<text class="tick" x={tick.x} y={height - 8} text-anchor="middle"
-					>{shortDate(tick.start)}</text
-				>
-			{/each}
-			{#if hovered}
-				<line
-					class="cross"
-					x1={hovered.point.x}
-					x2={hovered.point.x}
-					y1={plot.top}
-					y2={plot.bottom}
-				/>
-			{/if}
-			{#each drawn as line, lineIndex (line.number)}
-				<g class="s{line.slot}" class:dim={hovered !== null && hovered.line !== line}>
-					<path class="line" d={line.path} pathLength="1" />
-					{#each line.coords as point, pointIndex (point.code)}
-						<circle
-							class={[
-								'point',
-								{ active: active?.line === lineIndex && active.point === pointIndex }
-							]}
-							cx={point.x}
-							cy={point.y}
-							r="4"
-						/>
-					{/each}
-				</g>
+				<span class="date" style:left={pct(tick.x)}>{shortDate(tick.start)}</span>
 			{/each}
 			{#each ends as end (end.number)}
-				<text class="end" x={end.x} y={end.y}>{end.number}</text>
+				<span class="tag" style:left={pct(end.share)} style:top="{end.y - 4}px">{end.number}</span>
 			{/each}
-		</svg>
 
-		{#if hovered}
-			<div
-				class={['tip', alignTip(hovered.point.x)]}
-				style:left="{hovered.point.x}px"
-				style:top="{hovered.point.y}px"
-			>
-				<b>{fixed(hovered.point.opr)}</b>
-				<span>{hovered.line.number} at {hovered.point.event}</span>
-				<span>{shortDate(hovered.point.start)}</span>
-			</div>
-		{/if}
+			{#if hovered}
+				<div
+					class={['tip', alignTip(hovered.point.x)]}
+					style:left={pct(hovered.point.x)}
+					style:top={pct(hovered.point.y)}
+				>
+					<b>{fixed(hovered.point.opr)}</b>
+					<span>{hovered.line.number} at {hovered.point.event}</span>
+					<span>{shortDate(hovered.point.start)}</span>
+				</div>
+			{/if}
+		</div>
 	</div>
 
 	<div class="visually-hidden">
@@ -331,9 +342,21 @@
 		min-width: 0;
 	}
 
+	.plot {
+		position: absolute;
+		pointer-events: none;
+	}
+
 	svg {
-		display: block;
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
 		overflow: visible;
+	}
+
+	.base {
+		pointer-events: auto;
 		touch-action: pan-y;
 	}
 
@@ -346,10 +369,8 @@
 	}
 
 	.line {
-		fill: none;
 		stroke: var(--series);
 		stroke-width: 2;
-		stroke-linejoin: round;
 		stroke-linecap: round;
 	}
 
@@ -371,35 +392,48 @@
 		opacity: 0.35;
 	}
 
-	.chart:global([data-reveal]) .line {
-		stroke-dasharray: 1;
+	.chart:global([data-reveal]) .trace {
+		clip-path: inset(-6px);
 	}
 
-	.chart:global([data-reveal='draw']) .line {
-		transition: stroke-dashoffset 700ms cubic-bezier(0.33, 1, 0.68, 1);
+	.chart:global([data-reveal='draw']) .trace {
+		transition: clip-path 700ms cubic-bezier(0.33, 1, 0.68, 1);
 	}
 
 	.chart:global([data-reveal='draw']) .point {
 		transition: opacity 300ms ease-out 400ms;
 	}
 
-	.chart:global([data-reveal='wait']) .line {
-		stroke-dashoffset: 1;
+	.chart:global([data-reveal='wait']) .trace {
+		clip-path: inset(-6px calc(100% + 6px) -6px -6px);
 	}
 
 	.chart:global([data-reveal='wait']) .point {
 		opacity: 0;
 	}
 
-	text {
-		font: 500 11px var(--font);
-		fill: var(--text-3);
+	.plot > span {
+		position: absolute;
+		color: var(--text-3);
+		font: 500 var(--fs-xs) / 1 var(--font);
 		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
 	}
 
-	text.end {
+	.tick {
+		right: calc(100% + 8px);
+		translate: 0 -50%;
+	}
+
+	.date {
+		top: calc(100% + 14px);
+		translate: -50% -50%;
+	}
+
+	.plot > .tag {
+		color: var(--text-2);
 		font-weight: 600;
-		fill: var(--text-2);
+		translate: 8px -50%;
 	}
 
 	.tip {
@@ -412,7 +446,6 @@
 		font-size: 12px;
 		line-height: 1.3;
 		white-space: nowrap;
-		pointer-events: none;
 		transform: translate(-50%, calc(-100% - 10px));
 	}
 

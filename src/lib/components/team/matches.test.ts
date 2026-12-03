@@ -10,7 +10,7 @@ describe('teamMatches', () => {
 		teamEvent({ code: 'LATER', name: 'Later Qualifier', start: '2026-12-12', end: '2026-12-12' })
 	]);
 
-	it('lists every match the team played with partners, opponents and parts', () => {
+	it('lists every match the team played with both alliances and team names', () => {
 		const [event] = teamMatches(season, { USAZGIQ: bundle }, 26670);
 		expect(event.code).toBe('USAZGIQ');
 		expect(event.rows.map((row) => row.label)).toEqual([
@@ -26,13 +26,13 @@ describe('teamMatches', () => {
 		]);
 		expect(event.rows[0]).toMatchObject({
 			alliance: 'red',
-			partners: [32043],
-			opponents: [26128, 38444],
+			red: [26670, 32043],
+			blue: [26128, 38444],
 			score: 89,
 			against: 83,
-			outcome: 'win',
-			parts: { auto: 28, hive: 54, flower: 0, garden: 2, park: 5 }
+			outcome: 'win'
 		});
+		expect(event.names[38444]).toBe('Spud Squad');
 		expect(event.record).toEqual({ wins: 7, losses: 2, ties: 0 });
 	});
 
@@ -42,7 +42,7 @@ describe('teamMatches', () => {
 		};
 		const events = teamMatches(season, { USAZGIQ: bundle, LATER: later }, 26670);
 		expect(events.map((event) => event.code)).toEqual(['LATER', 'USAZGIQ']);
-		expect(events[0].rows[0]).toMatchObject({ outcome: null, score: null, parts: null });
+		expect(events[0].rows[0]).toMatchObject({ outcome: null, score: null });
 		expect(teamMatches(season, { USAZGIQ: null }, 26670)).toEqual([]);
 	});
 

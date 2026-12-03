@@ -341,7 +341,8 @@ describe('season loaders', () => {
 								nameShort: 'Valley X Robotics',
 								city: 'Chandler',
 								stateProv: 'AZ',
-								country: 'USA'
+								country: 'USA',
+								homeRegion: 'usaz '
 							}
 						]
 					: [
@@ -358,7 +359,14 @@ describe('season loaders', () => {
 		const data = setup({ now: '2026-11-14T18:00:00Z', ftcFetch, scout: { EventsSearch: season } });
 		const index = await data.searchIndex();
 		expect(index.teams).toEqual([
-			{ number: 2844, name: 'Valley X Robotics', city: 'Chandler', state: 'AZ', country: 'USA' }
+			{
+				number: 2844,
+				name: 'Valley X Robotics',
+				city: 'Chandler',
+				state: 'AZ',
+				country: 'USA',
+				region: 'USAZ'
+			}
 		]);
 		expect(index.events.length).toBeGreaterThan(10);
 	});

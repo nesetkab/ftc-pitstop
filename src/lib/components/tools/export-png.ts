@@ -75,8 +75,11 @@ export async function renderPng(svg: SVGSVGElement, background: string, size = 9
 	copy.setAttribute('width', String(size));
 	copy.setAttribute('height', String(size));
 	const fill = document.createElementNS(NAMESPACE, 'rect');
-	fill.setAttribute('width', '100%');
-	fill.setAttribute('height', '100%');
+	const view = svg.viewBox.baseVal;
+	fill.setAttribute('x', String(view?.x ?? 0));
+	fill.setAttribute('y', String(view?.y ?? 0));
+	fill.setAttribute('width', view?.width ? String(view.width) : '100%');
+	fill.setAttribute('height', view?.height ? String(view.height) : '100%');
 	fill.setAttribute('fill', background);
 	copy.insertBefore(fill, copy.firstChild);
 	const xml = new XMLSerializer().serializeToString(copy);

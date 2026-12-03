@@ -2,6 +2,7 @@ export type SearchResult = {
 	type: 'team' | 'event';
 	label: string;
 	sublabel?: string | null;
+	place?: string | null;
 	meta?: string | null;
 	aside?: string | null;
 	live?: boolean;

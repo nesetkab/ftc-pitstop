@@ -3,6 +3,12 @@ import * as prettier from 'prettier';
 import { fileURLToPath } from 'node:url';
 import { createFtcClient } from '../../src/lib/server/ftc/client.ts';
 import { scoutMatchKey } from '../../src/lib/server/ftcscout.ts';
+import { mapLevel, matchKey } from '../../src/lib/server/ftc/mappers.ts';
+import type {
+	FtcAwardsResponse,
+	FtcMatchScore,
+	FtcScoresResponse
+} from '../../src/lib/server/ftc/schemas.ts';
 import { eventRecordRows, partAverages } from '../../src/lib/components/event/insights.ts';
 import type { EventBundle, Match } from '../../src/lib/types.ts';
 import type { EventAnalysis } from '../../src/lib/analysis/types.ts';
@@ -129,6 +135,7 @@ type FtcRanking = {
 	ties: number;
 	matchesPlayed: number;
 	dq: number;
+	matchesCounted: number;
 };
 
 function rankings(bundle: EventBundle, raw: { rankings: FtcRanking[] } | null, s: ScoutEvent) {
@@ -151,7 +158,10 @@ function rankings(bundle: EventBundle, raw: { rankings: FtcRanking[] } | null, s
 				Math.abs(first.sortOrder2 - row.tbp) > 1e-6 && `TBP ${first.sortOrder2}/${row.tbp}`,
 				(first.wins !== row.wins || first.losses !== row.losses || first.ties !== row.ties) &&
 					`record ${first.wins}-${first.losses}-${first.ties}/${row.wins}-${row.losses}-${row.ties}`,
-				first.matchesPlayed !== row.played && `played ${first.matchesPlayed}/${row.played}`
+				first.matchesPlayed !== row.played && `played ${first.matchesPlayed}/${row.played}`,
+				first.dq !== row.dq && `DQ ${first.dq}/${row.dq}`,
+				(first.matchesCounted ?? undefined) !== row.counted &&
+					`counted ${first.matchesCounted}/${row.counted}`
 			].filter(Boolean);
 			if (diffs.length) flag(c, `${row.team} FIRST/PitStop: ${diffs.join(', ')}`);
 		}
@@ -224,6 +234,108 @@ function matches(bundle: EventBundle, s: ScoutEvent) {
 	return c;
 }
 
+type FtcMatch = {
+	description: string | null;
+	tournamentLevel: string;
+	series: number;
+	matchNumber: number;
+	scoreRedFinal: number | null;
+	scoreRedFoul: number | null;
+	scoreRedAuto: number | null;
+	scoreBlueFinal: number | null;
+	scoreBlueFoul: number | null;
+	scoreBlueAuto: number | null;
+	teams: { teamNumber: number; station: string; dq: boolean; onField: boolean }[] | null;
+};
+
+function lineup(teams: { team: string; dq: boolean; onField: boolean }[]): string {
+	return teams.map((t) => `${t.team}${t.dq ? ' DQ' : ''}${t.onField ? '' : ' off'}`).join('/');
+}
+
+function officialMatches(
+	bundle: EventBundle,
+	raw: { matches: FtcMatch[] } | null,
+	scores: { qual: FtcScoresResponse | null; playoff: FtcScoresResponse | null }
+) {
+	const c = check('first matches');
+	const details = new Map<string, FtcMatchScore>();
+	for (const level of ['qual', 'playoff'] as const)
+		for (const s of scores[level]?.matchScores ?? [])
+			details.set(`${level}:${s.matchSeries}:${s.matchNumber}`, s);
+	const official = (raw?.matches ?? []).filter((m) => m.tournamentLevel !== 'PRACTICE');
+	const played = official.filter((m) => m.scoreRedFinal !== null);
+	if (played.length !== bundle.matches.filter((m) => m.result).length)
+		flag(
+			c,
+			`played FIRST ${played.length} vs PitStop ${bundle.matches.filter((m) => m.result).length}`
+		);
+	for (const f of official) {
+		const level = mapLevel(f.tournamentLevel);
+		const { key } = matchKey(level, f.series, f.matchNumber, f.description ?? '');
+		const mine = bundle.matches.find((m) => m.key === key);
+		if (!mine) {
+			flag(c, `${key} missing on PitStop`);
+			continue;
+		}
+		c.checked++;
+		for (const side of ['red', 'blue'] as const) {
+			const want = lineup(
+				(f.teams ?? [])
+					.filter((t) => t.station.toLowerCase().startsWith(side))
+					.sort((a, b) => a.station.localeCompare(b.station))
+					.map((t) => ({ team: String(t.teamNumber), dq: t.dq, onField: t.onField !== false }))
+			);
+			const got = lineup(mine[side].map((t) => ({ ...t, team: String(t.team) })));
+			if (want !== got) flag(c, `${mine.label} ${side} FIRST ${want} vs PitStop ${got}`);
+		}
+		if (f.scoreRedFinal === null) continue;
+		const result = mine.result;
+		if (!result) {
+			flag(c, `${mine.label} has no PitStop result`);
+			continue;
+		}
+		const detail = details.get(`${level}:${f.series}:${f.matchNumber}`);
+		for (const side of ['red', 'blue'] as const) {
+			const other = side === 'red' ? 'blue' : 'red';
+			const own = detail?.alliances.find((a) => a.alliance.toLowerCase() === side);
+			const opp = detail?.alliances.find((a) => a.alliance.toLowerCase() === other);
+			const score = result[side];
+			const pairs: [string, number | null | undefined, number][] = [
+				['total', side === 'red' ? f.scoreRedFinal : f.scoreBlueFinal, score.total],
+				['auto', side === 'red' ? f.scoreRedAuto : f.scoreBlueAuto, score.auto],
+				['fouls', side === 'red' ? f.scoreBlueFoul : f.scoreRedFoul, score.foulPoints],
+				['teleop', own?.teleopPoints, score.teleop],
+				['np', own?.preFoulTotal, score.preFoulTotal],
+				['foul detail', opp?.foulPointsCommitted, score.foulPoints]
+			];
+			for (const [name, want, got] of pairs)
+				if (want !== undefined && want !== got)
+					flag(c, `${mine.label} ${side} ${name} FIRST ${want} vs PitStop ${got}`);
+		}
+		const { red, blue } = result;
+		const higher = red.total > blue.total ? 'red' : blue.total > red.total ? 'blue' : null;
+		if (higher !== result.winner)
+			flag(c, `${mine.label} ${red.total}-${blue.total} winner ${result.winner}`);
+	}
+	return c;
+}
+
+function officialAwards(bundle: EventBundle, raw: FtcAwardsResponse | null) {
+	const c = check('first awards');
+	const key = (id: number, place: number, team: number | null, person: string | null) =>
+		`${id}:${place}:${team ?? '-'}:${person?.trim() || '-'}`;
+	const want = (raw?.awards ?? [])
+		.map((a) => key(a.awardId, a.series ?? 1, a.teamNumber ?? null, a.person ?? null))
+		.sort();
+	const got = bundle.awards.map((a) => key(a.id, a.placement, a.team, a.person)).sort();
+	c.checked = want.length;
+	const onlyFirst = without(want, got);
+	const onlyMine = without(got, want);
+	if (onlyFirst.length || onlyMine.length)
+		flag(c, `only on FIRST [${onlyFirst.join(' ')}], only on PitStop [${onlyMine.join(' ')}]`);
+	return c;
+}
+
 function without(list: string[], remove: string[]): string[] {
 	const left = [...remove];
 	return list.filter((item) => {
@@ -282,6 +394,9 @@ function alliances(bundle: EventBundle, raw: { alliances: FtcAlliance[] } | null
 		const got = mine ? [mine.captain, ...mine.picks] : [];
 		if (expected.join() !== got.join())
 			flag(c, `alliance ${a.number} FIRST ${expected.join('/')} vs PitStop ${got.join('/')}`);
+		const backup = a.backup && a.backup.teamNumber > 0 ? a.backup.teamNumber : null;
+		if ((mine?.backup ?? null) !== backup)
+			flag(c, `alliance ${a.number} backup FIRST ${backup} vs PitStop ${mine?.backup ?? null}`);
 	}
 	for (const m of bundle.matches.filter((x) => x.level === 'playoff')) {
 		for (const side of ['red', 'blue'] as const) {
@@ -409,11 +524,16 @@ async function writeSnapshot(code: string, s: ScoutEvent) {
 
 const out: Record<string, unknown> = {};
 for (const code of CODES) {
-	const [rawRankings, rawAlliances, rawAdvancement] = await Promise.all([
-		cached(code, 'ftc-rankings', () => ftcRaw(code, `rankings/${code}`)),
-		cached(code, 'ftc-alliances', () => ftcRaw(code, `alliances/${code}`)),
-		cached(code, 'ftc-advancement', () => ftcRaw(code, `advancement/${code}`))
-	]);
+	const [rawRankings, rawAlliances, rawAdvancement, rawMatches, qual, playoff, rawAwards] =
+		await Promise.all([
+			cached(code, 'ftc-rankings', () => ftcRaw(code, `rankings/${code}`)),
+			cached(code, 'ftc-alliances', () => ftcRaw(code, `alliances/${code}`)),
+			cached(code, 'ftc-advancement', () => ftcRaw(code, `advancement/${code}`)),
+			cached(code, 'ftc-matches', () => ftcRaw(code, `matches/${code}`)),
+			cached(code, 'ftc-scores-qual', () => ftcRaw(code, `scores/${code}/qual`)),
+			cached(code, 'ftc-scores-playoff', () => ftcRaw(code, `scores/${code}/playoff`)),
+			cached(code, 'ftc-awards', () => ftcRaw(code, `awards/${code}`))
+		]);
 	const s = await cached(code, 'ftcscout', () => scout(code));
 	const bundle = await cached(code, 'pitstop-bundle', () =>
 		pitstop<EventBundle>(`/api/events/${code}`)
@@ -429,7 +549,12 @@ for (const code of CODES) {
 	const checks = [
 		rankings(bundle, rawRankings as { rankings: FtcRanking[] } | null, s),
 		matches(bundle, s),
+		officialMatches(bundle, rawMatches as { matches: FtcMatch[] } | null, {
+			qual: qual as FtcScoresResponse | null,
+			playoff: playoff as FtcScoresResponse | null
+		}),
 		awards(bundle, s),
+		officialAwards(bundle, rawAwards as FtcAwardsResponse | null),
 		alliances(bundle, rawAlliances as { alliances: FtcAlliance[] } | null),
 		advancement(bundle, rawAdvancement as FtcAdvancement | null),
 		insights(bundle, s)

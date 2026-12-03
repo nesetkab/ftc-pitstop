@@ -3,6 +3,9 @@ import { LIMITS, type Boards, type Plan, type Shape } from '#lib/workspace/schem
 export const FIELD_SIZE = 480;
 export const FIELD_MIN = -10;
 export const FIELD_MAX = 490;
+export const VIEW_START = 20;
+export const VIEW_SIZE = 440;
+export const VIEW_BOX = `${VIEW_START} ${VIEW_START} ${VIEW_SIZE} ${VIEW_SIZE}`;
 export const ROBOT_SIZE = 30;
 export const TEXT_SIZE = 15;
 export const STROKE_WIDTH = 4;
@@ -31,8 +34,11 @@ function clamp(value: number): number {
 }
 
 export function clientToField(box: Box, clientX: number, clientY: number): Point {
-	const x = ((clientX - box.left) / (box.width || FIELD_SIZE)) * FIELD_SIZE;
-	const y = ((clientY - box.top) / (box.height || FIELD_SIZE)) * FIELD_SIZE;
+	const sized = box.width > 0 && box.height > 0;
+	const x = sized
+		? VIEW_START + ((clientX - box.left) / box.width) * VIEW_SIZE
+		: clientX - box.left;
+	const y = sized ? VIEW_START + ((clientY - box.top) / box.height) * VIEW_SIZE : clientY - box.top;
 	return { x: round1(clamp(x)), y: round1(clamp(y)) };
 }
 

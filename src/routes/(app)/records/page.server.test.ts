@@ -53,7 +53,7 @@ function row(total: number, auto: number, teams: number[]): RecordRow {
 
 beforeEach(() => {
 	for (const mock of Object.values(server)) mock.mockReset();
-	server.recordNames.mockResolvedValue({ teams: { 1: 'One' }, events: {} });
+	server.recordNames.mockResolvedValue({ teams: { 1: 'One' }, events: { USAZGIQ: 'Gila' } });
 });
 
 describe('records load', () => {
@@ -86,5 +86,17 @@ describe('records load', () => {
 			[100, 1],
 			[150, 3]
 		]);
+	});
+	it('keeps the page briefly when names are not ready yet', async () => {
+		server.loadRecordDataset.mockResolvedValue({
+			updated: 5,
+			dataset: { rows: [row(100, 40, [1, 2])], regions: [], types: [] }
+		});
+		server.recordNames.mockResolvedValue({ teams: {}, events: {} });
+		const { result, setHeaders } = call();
+		await result;
+		expect(setHeaders).toHaveBeenCalledWith({
+			'cache-control': 'public, s-maxage=30, stale-while-revalidate=300'
+		});
 	});
 });

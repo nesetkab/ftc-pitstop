@@ -29,4 +29,14 @@ describe('PredictionCard', () => {
 		expect(screen.getByText('Red')).toBeInTheDocument();
 		expect(screen.getByText('Blue')).toBeInTheDocument();
 	});
+
+	it('shows placeholders instead of dashes while predictions load', () => {
+		const empty = { win: null, score: null };
+		const { container } = render(PredictionCard, {
+			props: { red: { ...red, ...empty }, blue: { ...blue, ...empty }, loading: true }
+		});
+		expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+		expect(container.querySelectorAll('td.v .sk')).toHaveLength(4);
+		expect(container.querySelector('td.v')).not.toHaveTextContent('–');
+	});
 });

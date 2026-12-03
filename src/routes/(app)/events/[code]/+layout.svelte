@@ -45,7 +45,8 @@
 	const live = $derived(status === 'live');
 	const every = $derived(bundle.phase === 'done' ? DONE_REFRESH_MS : REFRESH_MS);
 	const lede = $derived(eventLede(bundle));
-	const showUpdated = $derived(bundle.phase !== 'done' || bundle.stale);
+	const section = $derived(page.route.id?.split('/events/[code]/')[1] ?? '');
+	const showUpdated = $derived((bundle.phase !== 'done' || bundle.stale) && section !== 'now');
 	const source = $derived(bundle.source === 'ftcscout' ? ' from FTCScout' : '');
 
 	const progress = $derived.by(() => {
@@ -66,11 +67,16 @@
 		return { lead: null, text: '' };
 	});
 
+	const picked = $derived.by(() => {
+		const team = page.url.searchParams.get('team');
+		return team && /^\d{1,6}$/.test(team) ? `?team=${team}` : '';
+	});
+
 	const tabs = $derived([
 		...(live && scheduled ? [{ href: `${base}/now`, label: 'Now' }] : []),
 		{ href: `${base}/rankings`, label: 'Rankings' },
-		{ href: `${base}/schedule`, label: 'Schedule' },
-		{ href: `${base}/results`, label: 'Results' },
+		{ href: `${base}/schedule${picked}`, label: 'Schedule' },
+		{ href: `${base}/results${picked}`, label: 'Results' },
 		...(qualsPlayed + playoffsPlayed > 0 ? [{ href: `${base}/insights`, label: 'Insights' }] : []),
 		...(withPlayoffs ? [{ href: `${base}/playoffs`, label: 'Playoffs' }] : []),
 		{ href: `${base}/teams`, label: 'Teams' },
@@ -110,8 +116,6 @@
 		}
 	};
 
-	const section = $derived(page.route.id?.split('/events/[code]/')[1] ?? '');
-	const showLede = $derived(lede !== null && section !== 'playoffs' && section !== 'now');
 	const teamTopic = $derived.by(() => {
 		const number = page.params.number;
 		if (section !== 'teams/[number]' || !number) return null;
@@ -200,21 +204,25 @@
 {/snippet}
 
 {#snippet headerActions()}
-	<CalendarMenu
-		path="{base}/calendar.ics"
-		filename="{event.code}.ics"
-		note="Every match at this event, with estimated start times. Subscribed calendars update during the day."
-	/>
+	<span class="event-calendar">
+		<CalendarMenu
+			path="{base}/calendar.ics"
+			filename="{event.code}.ics"
+			note="Every match at this event, with estimated start times. Subscribed calendars update during the day."
+		/>
+	</span>
 	{#if stream}
-		<Button
-			variant="secondary"
-			icon="video"
-			href={stream}
-			target="_blank"
-			rel="noopener noreferrer"
-		>
-			Watch the stream
-		</Button>
+		<span class="event-stream">
+			<Button
+				variant="secondary"
+				icon="video"
+				href={stream}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				Watch the stream
+			</Button>
+		</span>
 	{/if}
 {/snippet}
 
@@ -231,7 +239,7 @@
 	<PageHeader
 		title={event.name}
 		meta={eventMeta(event)}
-		lede={showLede ? ledeLine : undefined}
+		lede={lede ? ledeLine : undefined}
 		status={(scheduled || started) && (progress.text !== '' || showUpdated)
 			? statusLine
 			: undefined}
@@ -266,5 +274,20 @@
 	.crumb a:hover {
 		color: var(--text);
 		text-decoration: underline;
+	}
+
+	.event-calendar,
+	.event-stream {
+		display: contents;
+	}
+
+	@media (max-width: 600px) {
+		:global(.page-header.compact) .event-calendar {
+			display: none;
+		}
+
+		:global(.page-header.compact > .actions:has(> .event-calendar):not(:has(> .event-stream))) {
+			display: none;
+		}
 	}
 </style>

@@ -19,6 +19,14 @@
 	function yours(row: ChampionshipRow): number[] {
 		return row.teams.filter((team) => followed.has(team));
 	}
+
+	function placeOf(row: ChampionshipRow): string | null {
+		return row.place && !row.name.includes(row.place) ? row.place : null;
+	}
+
+	function progress(row: ChampionshipRow): number {
+		return row.feeders > 0 ? Math.min(1, row.played / row.feeders) : 0;
+	}
 </script>
 
 <div class="table-wrap">
@@ -29,22 +37,23 @@
 				<th class="l" scope="col">Championship</th>
 				<th class="l dates" scope="col">Dates</th>
 				<th scope="col">Advanced</th>
-				<th scope="col">Events played</th>
+				<th scope="col">Played</th>
 				<th class="l next" scope="col">Next event</th>
 			</tr>
 		</thead>
 		<tbody>
 			{#each rows as row (row.code)}
 				{@const mine = yours(row)}
+				{@const place = placeOf(row)}
 				<tr class={{ me: mine.length > 0 }}>
 					<td class="l name">
 						<a href="/advancement/{row.code}{query}"><Brand text={row.name} /></a>
-						<span class="sub">
-							{row.place ?? ''}
-							{#if row.start && row.end}
-								<span class="phone">{row.place ? '· ' : ''}{shortRange(row.start, row.end)}</span>
-							{/if}
-						</span>
+						{#if place}
+							<span class="sub">{place}</span>
+						{/if}
+						{#if row.start && row.end}
+							<span class="sub phone">{shortRange(row.start, row.end)}</span>
+						{/if}
 						{#if mine.length > 0}
 							<span class="mine">
 								{#each mine as team (team)}
@@ -56,9 +65,16 @@
 					<td class="l dates muted">
 						{row.start && row.end ? shortRange(row.start, row.end) : 'Not listed'}
 					</td>
-					<td class="n">{integer(row.advanced)}</td>
+					<td class={['n', { faint: row.advanced === 0 }]}>{integer(row.advanced)}</td>
 					<td class="n played">
-						{integer(row.played)} of {integer(row.feeders)}
+						<span class="progress">
+							<span class="track" aria-hidden="true">
+								<span class="fill" style:width="{(progress(row) * 100).toFixed(1)}%"></span>
+							</span>
+							<span class={{ faint: row.played === 0 }}
+								>{integer(row.played)} of {integer(row.feeders)}</span
+							>
+						</span>
 						{#if row.pending > 0}
 							<span class="faint pending">{integer(row.pending)} pending</span>
 						{/if}
@@ -101,8 +117,30 @@
 		color: var(--text-2);
 	}
 
-	.phone {
+	.sub.phone {
 		display: none;
+	}
+
+	.progress {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.track {
+		position: relative;
+		width: 40px;
+		height: 4px;
+		overflow: hidden;
+		border-radius: 2px;
+		background: var(--line-2);
+	}
+
+	.fill {
+		position: absolute;
+		inset: 0 auto 0 0;
+		border-radius: 2px;
+		background: var(--text-3);
 	}
 
 	.mine {
@@ -143,8 +181,12 @@
 			display: none;
 		}
 
-		.phone {
-			display: inline;
+		.sub.phone {
+			display: block;
+		}
+
+		.track {
+			display: none;
 		}
 
 		.name {

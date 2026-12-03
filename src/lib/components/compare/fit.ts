@@ -103,7 +103,7 @@ export function partLead(members: FitTeam[], part: FitPart, score: number): stri
 	if (!(total >= floor)) return null;
 	const top = members.reduce((a, b) => (b.parts[part] > a.parts[part] ? b : a));
 	const share = Math.max(top.parts[part], 0) / total;
-	return share >= LEAD_SHARE ? `${top.number} ${Math.round(Math.min(share, 1) * 100)}%` : null;
+	return share >= LEAD_SHARE ? `${Math.round(Math.min(share, 1) * 100)}% from ${top.number}` : null;
 }
 
 function list(items: string[]): string {

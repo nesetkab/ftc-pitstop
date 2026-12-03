@@ -46,13 +46,16 @@ describe('Tabs', () => {
 	it('offers a way to the hidden tabs when the row overflows', async () => {
 		vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(600);
 		vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(300);
+		vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(600);
 		render(Tabs, { props: { tabs, current: '/events/USAZGIQ', label: 'Event' } });
 		expect(await screen.findByRole('button', { name: 'Scroll event forward' })).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'Scroll event back' })).toBeNull();
+		expect(screen.getByRole('navigation').parentElement).toHaveClass('overflows');
 	});
 
 	it('shows no scroll buttons when every tab fits', () => {
 		render(Tabs, { props: { tabs, current: '/events/USAZGIQ', label: 'Event' } });
 		expect(screen.queryByRole('button')).toBeNull();
+		expect(screen.getByRole('navigation').parentElement).not.toHaveClass('overflows');
 	});
 });

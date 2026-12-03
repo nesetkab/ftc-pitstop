@@ -110,6 +110,17 @@ export function mapTeams(pages: FtcTeamsResponse[]): Team[] {
 	return [...teams.values()].sort((a, b) => a.number - b.number);
 }
 
+export function mapHomeRegions(pages: FtcTeamsResponse[]): Map<number, string> {
+	const homes = new Map<number, string>();
+	for (const page of pages) {
+		for (const raw of page.teams) {
+			const region = clean(raw.homeRegion)?.toUpperCase();
+			if (region) homes.set(raw.teamNumber, region);
+		}
+	}
+	return homes;
+}
+
 export function mapRankings(raw: FtcRankingsResponse): Ranking[] {
 	return raw.rankings
 		.map((ranking) => ({
