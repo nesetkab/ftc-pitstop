@@ -10,6 +10,6 @@ describe('apexRedirect', () => {
 
 	it('leaves www and other hosts alone', () => {
 		expect(apexRedirect(new URL('https://www.ftcpitstop.com/'))).toBeNull();
-		expect(apexRedirect(new URL('https://pitstop.thehive-site.workers.dev/'))).toBeNull();
+		expect(apexRedirect(new URL('https://pitstop.nesetk.workers.dev/'))).toBeNull();
 	});
 });
