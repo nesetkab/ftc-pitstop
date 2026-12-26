@@ -1,5 +1,6 @@
 import { waitUntil } from 'cloudflare:workers';
 import { createBreaker, type Breaker } from '#lib/server/breaker.ts';
+import { edgeCacheStore } from '#lib/server/edge-store.ts';
 import { describeError } from '#lib/server/errors.ts';
 import { getRedis, type RedisLike } from '#lib/server/redis.ts';
 
@@ -414,7 +415,9 @@ export function redisStore(redis: RedisLike, prefix = 'pitstop:cache:'): CacheSt
 	};
 }
 
-function defaultStore(): CacheStore | null {
+export function defaultStore(): CacheStore | null {
+	const edge = globalThis.caches?.default;
+	if (edge) return edgeCacheStore(edge);
 	const redis = getRedis();
 	return redis ? redisStore(redis) : null;
 }

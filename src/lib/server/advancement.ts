@@ -8,7 +8,7 @@ import {
 import { eventStatus } from '#lib/components/event/dates.ts';
 import { SEASON } from '#lib/game/biobuzz.ts';
 import {
-	redisStore,
+	defaultStore,
 	settleWithin,
 	cache as sharedCache,
 	type Cache,
@@ -20,7 +20,6 @@ import { loadSeasonEvents, searchIndex } from '#lib/server/event.ts';
 import { ftcPaths } from '#lib/server/ftc/endpoints.ts';
 import { mapAdvancement, mapAwards } from '#lib/server/ftc/mappers.ts';
 import type { FtcAdvancementResponse, FtcAwardsResponse } from '#lib/server/ftc/schemas.ts';
-import { getRedis } from '#lib/server/redis.ts';
 import type { EventSummary } from '#lib/types.ts';
 
 const DAY_MS = 86_400_000;
@@ -161,11 +160,6 @@ async function seasonTeamNames(): Promise<ReadonlyMap<number, string> | null> {
 		};
 	}
 	return directory.names;
-}
-
-function defaultStore(): CacheStore | null {
-	const redis = getRedis();
-	return redis ? redisStore(redis) : null;
 }
 
 export const advancement = createAdvancement({
