@@ -1,6 +1,6 @@
 import { partAverages, type PartAverages } from '#lib/components/event/insights.ts';
 import { buildRecordDataset, type RecordDataset } from '#lib/components/records/records.ts';
-import { loadSeasonModelWithin } from '#lib/server/analysis.ts';
+import { loadSeasonWithin } from '#lib/server/analysis.ts';
 import { settleWithin } from '#lib/server/cache.ts';
 import { searchIndex } from '#lib/server/event.ts';
 
@@ -17,12 +17,12 @@ let directory: {
 export async function loadRecordDataset(
 	ms: number
 ): Promise<{ dataset: RecordDataset; updated: number } | null> {
-	const model = await loadSeasonModelWithin(ms);
-	if (!model) return null;
-	if (memo?.generatedAt !== model.generatedAt) {
-		memo = { generatedAt: model.generatedAt, dataset: buildRecordDataset(model.matches) };
+	const season = await loadSeasonWithin(ms);
+	if (!season) return null;
+	if (memo?.generatedAt !== season.generatedAt) {
+		memo = { generatedAt: season.generatedAt, dataset: buildRecordDataset(season.matches) };
 	}
-	return { dataset: memo.dataset, updated: model.generatedAt };
+	return { dataset: memo.dataset, updated: season.generatedAt };
 }
 
 export async function loadSeasonAverages(ms: number): Promise<PartAverages | null> {

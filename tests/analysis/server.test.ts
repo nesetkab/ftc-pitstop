@@ -216,6 +216,32 @@ describe('createAnalysis', () => {
 		expect(back.complete).toBe(true);
 	});
 
+	it('shares one season load between the match list and the ratings', async () => {
+		let time = NOW;
+		const season = vi.fn(async () => ({
+			matches: earlier,
+			fetchedAt: time,
+			stale: false,
+			missing: []
+		}));
+		const analysis = createAnalysis({
+			loaders: { loadEventBundle: fixtureLoaders().loadEventBundle, loadSeasonMatches: season },
+			cache: createCache({ onError: () => {}, now: () => time }),
+			previous,
+			now: () => time,
+			background: () => {}
+		});
+		const first = (await analysis.loadSeasonWithin())!;
+		expect(first.matches).toBe(earlier);
+		expect((await analysis.loadSeasonModel()).matches).toBe(first.matches);
+		expect(season).toHaveBeenCalledTimes(1);
+		time += 61 * 60_000;
+		expect(await analysis.loadSeasonWithin()).toBe(first);
+		await vi.waitFor(() => expect(season).toHaveBeenCalledTimes(2));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect((await analysis.loadSeasonWithin())!.generatedAt).toBe(time);
+	});
+
 	it('keeps each event rating so the leaderboard can filter by event', async () => {
 		const meet = seasonMatchesOf(gilbert, 'USAZLMQ', '2026-11-14').map((m) => ({
 			...m,

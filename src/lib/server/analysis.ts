@@ -37,7 +37,7 @@ import {
 	type Loaders
 } from '#lib/server/event.ts';
 import { CACHE_CONTROL } from '#lib/server/http.ts';
-import type { EventBundle, EventPhase } from '#lib/types.ts';
+import type { EventBundle, EventPhase, SeasonMatch } from '#lib/types.ts';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -105,6 +105,12 @@ function teamsOf(bundle: EventBundle): number[] {
 	return [...teams].sort((a, b) => a - b);
 }
 
+export interface SeasonData {
+	matches: SeasonMatch[];
+	complete: boolean;
+	generatedAt: number;
+}
+
 export interface AnalysisDeps {
 	loaders: Pick<Loaders, 'loadEventBundle' | 'loadSeasonMatches'> &
 		Partial<Pick<Loaders, 'loadSeasonTeams' | 'loadSeasonEvents'>>;
@@ -124,6 +130,8 @@ export function createAnalysis(deps: AnalysisDeps) {
 	let current: { model: SeasonModel; expires: number } | null = null;
 	let pending: Promise<SeasonModel> | null = null;
 	let pendingSince = 0;
+	let season: { data: SeasonData; expires: number } | null = null;
+	let loading: Promise<SeasonData> | null = null;
 	const analyzed = new LruMap<{ key: string; analysis: EventAnalysis }>(100);
 
 	function analyzeOnce(
@@ -155,14 +163,51 @@ export function createAnalysis(deps: AnalysisDeps) {
 		return homes;
 	}
 
+	function usable(time: number): SeasonData | null {
+		if (!season || time >= season.data.generatedAt + DAY_SECONDS * 1000) return null;
+		return season.data;
+	}
+
+	function freshSeason(): Promise<SeasonData> {
+		if (season && now() < season.expires) return Promise.resolve(season.data);
+		loading ??= loaders
+			.loadSeasonMatches()
+			.then(({ matches, missing }) => {
+				if (matches.length === 0) throw unavailable('Season matches are unavailable right now');
+				const data = { matches, complete: missing.length === 0, generatedAt: now() };
+				const kept = usable(now());
+				if (data.complete || !kept?.complete) {
+					season = { data, expires: now() + (data.complete ? HOUR : RETRY) };
+				} else {
+					season = { data: kept, expires: now() + RETRY };
+				}
+				return data;
+			})
+			.finally(() => {
+				loading = null;
+			});
+		return loading;
+	}
+
+	function loadSeason(): Promise<SeasonData> {
+		const fresh = freshSeason();
+		const kept = usable(now());
+		if (!kept || !loading) return fresh;
+		background(
+			fresh.catch((error: unknown) =>
+				console.warn(`season matches refresh failed: ${describeError(error)}`)
+			)
+		);
+		return Promise.resolve(kept);
+	}
+
 	async function build(): Promise<SeasonModel> {
 		const homes = loadHomes();
-		const season = await loaders.loadSeasonMatches();
-		if (season.matches.length === 0) throw unavailable('Season matches are unavailable right now');
-		return buildSeason(season.matches, {
+		const data = await freshSeason();
+		return buildSeason(data.matches, {
 			previous,
 			now: now(),
-			complete: season.missing.length === 0,
+			complete: data.complete,
 			homes: (await settleWithin(homes, HOMES_WAIT_MS)) ?? new Map()
 		});
 	}
@@ -296,6 +341,10 @@ export function createAnalysis(deps: AnalysisDeps) {
 		return result;
 	}
 
+	function loadSeasonWithin(ms: number = budget): Promise<SeasonData | null> {
+		return settleWithin(loadSeason(), ms);
+	}
+
 	function loadSeasonModelWithin(ms: number = budget): Promise<SeasonModel | null> {
 		return settleWithin(loadSeasonModel(), ms);
 	}
@@ -322,6 +371,7 @@ export function createAnalysis(deps: AnalysisDeps) {
 	}
 
 	return {
+		loadSeasonWithin,
 		loadSeasonModel,
 		loadSeasonModelWithin,
 		loadEventAnalysis,
@@ -339,6 +389,7 @@ export function createAnalysis(deps: AnalysisDeps) {
 export const analysis = createAnalysis({ loaders: defaultLoaders, cache: sharedCache });
 
 export const {
+	loadSeasonWithin,
 	loadSeasonModelWithin,
 	loadEventAnalysis,
 	loadEventAnalysisEntry,
