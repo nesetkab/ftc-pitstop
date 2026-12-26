@@ -4,6 +4,9 @@
 	"compatibility_date": "2026-11-20",
 	"compatibility_flags": ["nodejs_compat"],
 	"workers_dev": true,
+	"placement": {
+		"region": "aws:us-east-1"
+	},
 	"assets": {
 		"binding": "ASSETS"
 	},
