@@ -305,6 +305,17 @@ export function createCache(options: CacheOptions = {}) {
 		return { ...(entry as CacheEntry<T>), stale: true };
 	}
 
+	async function put(key: string, body: unknown, policy: CachePolicy): Promise<void> {
+		if (inflight.has(key)) return;
+		const entry: CacheEntry = { body, lastModified: null, fetchedAt: now() };
+		memory.set(key, entry);
+		failures.delete(key);
+		errors.delete(key);
+		if (shared(policy)) local.delete(key);
+		else local.set(key, true);
+		await writeStore(key, entry, policy);
+	}
+
 	async function lookup(keys: string[], maxAgeMs: number): Promise<Map<string, CacheEntry>> {
 		const found = new Map<string, CacheEntry>();
 		const missing: string[] = [];
@@ -337,6 +348,7 @@ export function createCache(options: CacheOptions = {}) {
 
 	return {
 		get,
+		put,
 		prefetch,
 		lookup,
 		peek: (key: string) => memory.get(key) ?? null,

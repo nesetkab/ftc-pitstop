@@ -2,10 +2,12 @@ import { createHash } from 'node:crypto';
 import { analyzeEvent, retime } from '#lib/analysis/analyze.ts';
 import {
 	buildSeason,
-	contextFor,
+	contextFromPack,
 	eventRatings,
+	packSeason,
 	teamHistory,
-	type SeasonModel
+	type SeasonModel,
+	type SeasonPack
 } from '#lib/analysis/season.ts';
 import type {
 	AnalysisContext,
@@ -47,6 +49,10 @@ const HOMES_WAIT_MS = 1_000;
 
 export const RATINGS_POLICY: CachePolicy = { ttl: 3600, maxStale: DAY_SECONDS };
 
+const RATINGS_KEY = `analysis:${SEASON}:ratings:v${MODEL_VERSION}:home`;
+const EVENT_RATINGS_KEY = `analysis:${SEASON}:event-ratings:v${MODEL_VERSION}`;
+const PRIORS_KEY = `analysis:${SEASON}:priors:v${MODEL_VERSION}`;
+
 export function analysisPolicy(tier: EventTier, phase: EventPhase): CachePolicy {
 	if (tier === 'finished') return { ttl: DAY_SECONDS, maxStale: 7 * DAY_SECONDS };
 	if (tier === 'upcoming') return { ttl: 600, maxStale: DAY_SECONDS };
@@ -54,7 +60,7 @@ export function analysisPolicy(tier: EventTier, phase: EventPhase): CachePolicy 
 	return { ttl: 15, maxStale: 300 };
 }
 
-function fingerprint(bundle: EventBundle, season: SeasonModel | null): string {
+function fingerprint(bundle: EventBundle, season: SeasonPack | null): string {
 	const content = JSON.stringify([
 		season?.generatedAt ?? null,
 		bundle.event,
@@ -130,13 +136,14 @@ export function createAnalysis(deps: AnalysisDeps) {
 	let current: { model: SeasonModel; expires: number } | null = null;
 	let pending: Promise<SeasonModel> | null = null;
 	let pendingSince = 0;
+	let packed: { model: SeasonModel; pack: SeasonPack } | null = null;
 	let season: { data: SeasonData; expires: number } | null = null;
 	let loading: Promise<SeasonData> | null = null;
 	const analyzed = new LruMap<{ key: string; analysis: EventAnalysis }>(100);
 
 	function analyzeOnce(
 		bundle: EventBundle,
-		season: SeasonModel | null,
+		season: SeasonPack | null,
 		teams: number[],
 		day: number
 	) {
@@ -144,7 +151,7 @@ export function createAnalysis(deps: AnalysisDeps) {
 		const key = fingerprint(bundle, season);
 		const known = analyzed.get(bundle.event.code);
 		if (known?.key === key) return retime(known.analysis, bundle, time);
-		const context = contextFor(season, teams, day, previous);
+		const context = contextFromPack(season, teams, day, previous);
 		const analysis = analyzeEvent(bundle, context, { now: time });
 		analyzed.set(bundle.event.code, { key, analysis });
 		return analysis;
@@ -212,6 +219,33 @@ export function createAnalysis(deps: AnalysisDeps) {
 		});
 	}
 
+	function packOf(model: SeasonModel): SeasonPack {
+		if (packed?.model !== model) packed = { model, pack: packSeason(model) };
+		return packed.pack;
+	}
+
+	async function publish(model: SeasonModel): Promise<void> {
+		await Promise.all([
+			cache.put(PRIORS_KEY, packOf(model), RATINGS_POLICY),
+			cache.put(RATINGS_KEY, model.ratings, RATINGS_POLICY),
+			cache.put(EVENT_RATINGS_KEY, eventRatings(model), RATINGS_POLICY)
+		]);
+	}
+
+	async function loadSeasonPack(): Promise<SeasonPack> {
+		try {
+			const value = await cache.get<SeasonPack>(PRIORS_KEY, RATINGS_POLICY, async () => {
+				const model = await loadSeasonModel();
+				if (!model.complete) throw new Incomplete(model);
+				return { status: 'ok', body: packOf(model) };
+			});
+			return value.body;
+		} catch (error) {
+			if (error instanceof Incomplete) return packOf(error.model);
+			throw error;
+		}
+	}
+
 	function loadSeasonModel(): Promise<SeasonModel> {
 		const time = now();
 		if (current && time < current.expires) return Promise.resolve(current.model);
@@ -225,6 +259,7 @@ export function createAnalysis(deps: AnalysisDeps) {
 						return kept;
 					}
 					current = { model, expires: now() + (model.complete ? HOUR : RETRY) };
+					if (model.complete) background(publish(model));
 					return model;
 				})
 				.finally(() => {
@@ -248,7 +283,7 @@ export function createAnalysis(deps: AnalysisDeps) {
 		input: string
 	): Promise<{ analysis: EventAnalysis; cacheControl: string }> {
 		const code = normalizeEventCode(input);
-		let model: Promise<SeasonModel> | null = null;
+		let pack: Promise<SeasonPack> | null = null;
 		const { cacheControl, ...bundle } = await loaders.loadEventBundle(code);
 		const teams = teamsOf(bundle);
 		const day = dayNumber(bundle.event.start);
@@ -260,9 +295,9 @@ export function createAnalysis(deps: AnalysisDeps) {
 				analysisKey(bundle.event.code),
 				policy,
 				async () => {
-					model = loadSeasonModel();
+					pack = loadSeasonPack();
 					const deadline = pending ? Math.max(now(), pendingSince + budget) : now() + budget;
-					const season = await within(model, deadline - now()).catch(() => {
+					const season = await within(pack, deadline - now()).catch(() => {
 						throw new ColdStart();
 					});
 					return { status: 'ok', body: analyzeOnce(bundle, season, teams, day) };
@@ -271,7 +306,7 @@ export function createAnalysis(deps: AnalysisDeps) {
 			return { analysis: value.body, cacheControl };
 		} catch (error) {
 			if (!(error instanceof ColdStart)) throw error;
-			const running = model ?? pending;
+			const running = pack ?? pending;
 			if (running) background(running);
 			return {
 				analysis: analyzeOnce(bundle, null, teams, day),
@@ -291,15 +326,11 @@ export function createAnalysis(deps: AnalysisDeps) {
 
 	async function loadSeasonRatings(): Promise<SeasonRatings | null> {
 		try {
-			const value = await cache.get<SeasonRatings>(
-				`analysis:${SEASON}:ratings:v${MODEL_VERSION}:home`,
-				RATINGS_POLICY,
-				async () => {
-					const model = await loadSeasonModel();
-					if (!model.complete) throw new Incomplete(model);
-					return { status: 'ok', body: model.ratings };
-				}
-			);
+			const value = await cache.get<SeasonRatings>(RATINGS_KEY, RATINGS_POLICY, async () => {
+				const model = await loadSeasonModel();
+				if (!model.complete) throw new Incomplete(model);
+				return { status: 'ok', body: model.ratings };
+			});
 			return value.body;
 		} catch (error) {
 			if (error instanceof Incomplete) return error.model.ratings;
@@ -310,7 +341,7 @@ export function createAnalysis(deps: AnalysisDeps) {
 	async function loadSeasonEventRatings(): Promise<SeasonEventRatings | null> {
 		try {
 			const value = await cache.get<SeasonEventRatings>(
-				`analysis:${SEASON}:event-ratings:v${MODEL_VERSION}`,
+				EVENT_RATINGS_KEY,
 				RATINGS_POLICY,
 				async () => {
 					const model = await loadSeasonModel();
@@ -366,8 +397,8 @@ export function createAnalysis(deps: AnalysisDeps) {
 
 	async function priorsForTeams(numbers: number[], beforeTime: number): Promise<AnalysisContext> {
 		const teams = [...new Set(numbers)].sort((a, b) => a - b);
-		const model = await settleWithin(loadSeasonModel(), budget);
-		return contextFor(model, teams, dayNumber(new Date(beforeTime).toISOString()), previous);
+		const pack = await settleWithin(loadSeasonPack(), budget);
+		return contextFromPack(pack, teams, dayNumber(new Date(beforeTime).toISOString()), previous);
 	}
 
 	return {

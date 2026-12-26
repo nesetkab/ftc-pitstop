@@ -23,7 +23,7 @@ import {
 	type Sums,
 	type TeamState
 } from '#lib/model/opr.ts';
-import { SwarmBook } from '#lib/model/rp.ts';
+import { SwarmBook, type SwarmState } from '#lib/model/rp.ts';
 import { rated, type ModelEvent } from '#lib/model/types.ts';
 import type { SeasonMatch } from '#lib/types.ts';
 
@@ -170,6 +170,74 @@ export function contextFor(
 		previous: pickPrevious(fresh, previous),
 		sums,
 		swarm: book.snapshot(teams)
+	};
+}
+
+export type SeasonPack = {
+	generatedAt: number;
+	complete: boolean;
+	days: { day: number; sums: Sums; swarm: number[] }[];
+	teams: Record<
+		number,
+		{ day: number; state: TeamState | null; swarm: SwarmState['teams'][number] | null }[]
+	>;
+};
+
+export function packSeason(model: SeasonModel): SeasonPack {
+	const days: SeasonPack['days'] = [];
+	const teams: SeasonPack['teams'] = {};
+	const sums = emptySums();
+	const book = new SwarmBook();
+	model.events.forEach((event, i) => {
+		const day = model.days[i];
+		addSums(sums, model.sums[i]);
+		const ordered = orderMatches(event.matches);
+		const members = [...new Set(ordered.flatMap((m) => [...m.red, ...m.blue]))];
+		book.enterEvent(event.code, members);
+		for (const m of ordered) if (rated(m)) book.update(m);
+		const swarm = book.snapshot(members);
+		const states = new Map(model.run.events.get(event.code)!.rater.carry());
+		for (const team of new Set([...members, ...states.keys()])) {
+			(teams[team] ??= []).push({
+				day,
+				state: states.get(team) ?? null,
+				swarm: swarm.teams[team] ?? null
+			});
+		}
+		if (days.at(-1)?.day === day) days.pop();
+		days.push({ day, sums: { ...sums, parts: [...sums.parts] }, swarm: swarm.totals });
+	});
+	return { generatedAt: model.generatedAt, complete: model.complete, days, teams };
+}
+
+export function contextFromPack(
+	pack: SeasonPack | null,
+	teams: number[],
+	day: number,
+	previous: Map<number, PriorRel>
+): AnalysisContext {
+	if (!pack) return baseContext(teams, previous);
+	const states: Record<number, TeamState> = {};
+	const swarm: SwarmState = { totals: new SwarmBook().snapshot([]).totals, teams: {} };
+	const fresh: number[] = [];
+	for (const team of teams) {
+		let state: TeamState | null = null;
+		for (const entry of pack.teams[team] ?? []) {
+			if (entry.day >= day) continue;
+			state = entry.state ?? state;
+			if (entry.swarm) swarm.teams[team] = entry.swarm;
+		}
+		if (state) states[team] = state;
+		else fresh.push(team);
+	}
+	const before = pack.days.findLast((entry) => entry.day < day);
+	if (before) swarm.totals = before.swarm;
+	return {
+		teams,
+		states,
+		previous: pickPrevious(fresh, previous),
+		sums: before?.sums ?? emptySums(),
+		swarm
 	};
 }
 

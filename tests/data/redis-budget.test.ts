@@ -101,12 +101,12 @@ async function commands(redis: FakeRedis, task: () => Promise<unknown>): Promise
 const reads = (calls: string[]) => calls.filter((call) => call !== 'set');
 
 describe('redis commands for an event page view', () => {
-	it('reads everything in two batches on a fresh instance and nothing once warm', async () => {
+	it('reads in two batches plus the season summary when fresh and nothing once warm', async () => {
 		const redis = createFakeRedis(() => LIVE);
 		const clock = { now: LIVE };
 		const first = instance(redis, clock);
 		const cold = await commands(redis, () => first.eventPage('USAZGIQ'));
-		expect(reads(cold)).toEqual(['mget', 'mget']);
+		expect(reads(cold)).toEqual(['mget', 'mget', 'mget']);
 		expect(await commands(redis, () => first.eventPage('USAZGIQ'))).toEqual([]);
 
 		const second = instance(redis, clock);

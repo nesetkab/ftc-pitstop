@@ -200,7 +200,7 @@ describe('createAnalysis', () => {
 		time += 61 * 60_000;
 		await analysis.loadSeasonModel();
 		await vi.waitFor(() => expect(season).toHaveBeenCalledTimes(2));
-		expect(background).toHaveBeenCalledTimes(1);
+		expect(background).toHaveBeenCalledTimes(2);
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(await analysis.loadSeasonModel()).toBe(full);
 		time += 30_000;
